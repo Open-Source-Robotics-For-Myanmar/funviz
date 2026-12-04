@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { API_BASE_URL, loadJsonData, saveJsonData } from "../data/dataStore";
+import RobotBlocksEditor from "./RobotBlocksEditor";
 import "./ProgrammingSession.css";
 
 const SKETCH_KEY = "funviz.sketchSource";
@@ -63,7 +64,10 @@ const requestArduinoApi = async (path, options = {}) => {
 const wait = (duration) => new Promise((resolve) => window.setTimeout(resolve, duration));
 
 const ProgrammingSession = () => {
-  const [activeSession, setActiveSession] = useState("sketch");
+  const [activeSession, setActiveSession] = useState("blocks");
+  const [sidebarWidth, setSidebarWidth] = useState(228);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [resizingSidebar, setResizingSidebar] = useState(false);
   const [sources, setSources] = useState(() => {
     const savedSketch = localStorage.getItem(SKETCH_KEY);
     return {
@@ -89,8 +93,9 @@ const ProgrammingSession = () => {
   const [status, setStatus] = useState("Local sketch");
   const [savedAt, setSavedAt] = useState(null);
   const lineNumbersRef = useRef(null);
-  const code = sources[activeSession];
+  const isBlocks = activeSession === "blocks";
   const isArduino = activeSession === "arduino";
+  const code = isBlocks ? "" : sources[activeSession];
   const filename = isArduino ? "main.cpp" : "sketch.js";
   const lines = code.split("\n").length;
 
@@ -295,37 +300,61 @@ const ProgrammingSession = () => {
   };
 
   return (
-    <main className="programming-shell">
+    <main className="programming-shell" style={{ "--programming-sidebar-width": `${sidebarOpen ? sidebarWidth : 0}px` }}>
       <header className="programming-topbar">
         <Link className="back-to-visualizer" to="/">
           <span aria-hidden="true">&#8592;</span>
           Visualizer
         </Link>
         <div className="programming-title">
-          <span>WORKSPACE / {isArduino ? "ARDUINO" : "SKETCH"}</span>
-          <h1>Programming session</h1>
+          <span>WORKSPACE / {isBlocks ? "BLOCKLY PROGRAMMING" : isArduino ? "ARDUINO" : "SKETCH"}</span>
+          <h1>{isBlocks ? "Blockly Programming" : "Programming session"}</h1>
         </div>
         <div className="editor-actions">
           <span className="save-indicator">{savedAt ? `Saved ${savedAt}` : status}</span>
-          <button type="button" className="editor-button secondary" onClick={saveSketch}>Save</button>
-          <button type="button" className="editor-button primary" onClick={downloadSketch}>Download {isArduino ? "project ZIP" : ".js"}</button>
+          {!isBlocks && <button type="button" className="editor-button secondary" onClick={saveSketch}>Save</button>}
+          {!isBlocks && <button type="button" className="editor-button primary" onClick={downloadSketch}>Download {isArduino ? "project ZIP" : ".js"}</button>}
         </div>
       </header>
 
       <div className="programming-workspace">
-        <aside className="sketch-sidebar">
+        <aside className={`sketch-sidebar${sidebarOpen ? "" : " collapsed"}`} aria-label="Programming sessions">
+          <div
+            className="programming-sidebar-handle"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize programming sidebar"
+            onPointerDown={(event) => {
+              if (!sidebarOpen || event.target.closest("button")) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              setResizingSidebar(true);
+            }}
+            onPointerMove={(event) => {
+              if (resizingSidebar) setSidebarWidth(Math.max(180, Math.min(460, event.clientX)));
+            }}
+            onPointerUp={() => setResizingSidebar(false)}
+            onPointerCancel={() => setResizingSidebar(false)}
+          >
+            <span className="programming-sidebar-grip" aria-hidden="true">⋮</span>
+            <button
+              type="button"
+              aria-label={sidebarOpen ? "Hide programming sidebar" : "Show programming sidebar"}
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={() => setSidebarOpen((open) => !open)}
+            >{sidebarOpen ? "‹" : "›"}</button>
+          </div>
           <div className="sketch-sidebar-heading">SESSIONS</div>
           <button
             type="button"
-            className={`sketch-file${!isArduino ? " active" : ""}`}
-            aria-pressed={!isArduino}
+            className={`sketch-file${isBlocks ? " active" : ""}`}
+            aria-pressed={isBlocks}
             onClick={() => {
-              setActiveSession("sketch");
-              setStatus("Sketch session");
+              setActiveSession("blocks");
+              setStatus("Blockly programming");
             }}
           >
-            <span className="code-file-icon js-file-icon">JS</span>
-            Sketch
+            <span className="code-file-icon blocks-file-icon">IF</span>
+            Blockly Programming
           </button>
           <button
             type="button"
@@ -417,7 +446,7 @@ const ProgrammingSession = () => {
           }
         </aside>
 
-        <section className="sketch-editor" aria-label={isArduino ? "Arduino program editor" : "JavaScript sketch editor"}>
+        {isBlocks ? <RobotBlocksEditor /> : <section className="sketch-editor" aria-label={isArduino ? "Arduino program editor" : "JavaScript sketch editor"}>
           <div className="editor-tabbar">
             <div className="active-editor-tab">
               <span className={`code-file-icon${isArduino ? "" : " js-file-icon"}`}>{isArduino ? "CPP" : "JS"}</span>
@@ -454,7 +483,7 @@ const ProgrammingSession = () => {
             <span><i /> {status}</span>
             <span>{isArduino ? board.toUpperCase() : "SKETCH"} <b>·</b> {lines} LINES</span>
           </footer>
-        </section>
+        </section>}
       </div>
     </main>
   );

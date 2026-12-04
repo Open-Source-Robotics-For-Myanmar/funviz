@@ -92,15 +92,62 @@
 
 .programming-workspace {
   display: grid;
-  grid-template-columns: 228px minmax(0, 1fr);
+  grid-template-columns: var(--programming-sidebar-width, 228px) minmax(0, 1fr);
   height: calc(100% - 76px);
 }
 
 .sketch-sidebar {
   position: relative;
+  z-index: 10;
+  min-width: 0;
   padding: 22px 12px;
   border-right: 1px solid var(--editor-line);
   background: #1a2021;
+}
+
+.sketch-sidebar.collapsed {
+  width: 0;
+  padding: 0;
+  overflow: visible;
+  border-right: 0;
+}
+
+.sketch-sidebar.collapsed > :not(.programming-sidebar-handle) { display: none; }
+
+.programming-sidebar-handle {
+  position: absolute;
+  z-index: 8;
+  top: 44%;
+  right: -19px;
+  display: flex;
+  width: 20px;
+  min-height: 82px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid #364140;
+  border-left: 0;
+  border-radius: 0 5px 5px 0;
+  background: #171d1e;
+  color: #c9ef74;
+  touch-action: none;
+  user-select: none;
+}
+
+.programming-sidebar-handle:active { cursor: ew-resize; }
+.programming-sidebar-grip { color: #899590; cursor: ew-resize; font-size: 15px; line-height: 1; }
+.programming-sidebar-handle button {
+  width: 19px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #c9ef74;
+  cursor: pointer;
+  font: inherit;
+  font-size: 23px;
+  line-height: 1;
 }
 
 .sketch-sidebar-heading {
@@ -148,6 +195,11 @@
 .js-file-icon {
   border-color: #6984a3;
   color: #a9d2fa;
+}
+
+.blocks-file-icon {
+  border-color: #ad8ddb;
+  color: #c4a9f1;
 }
 
 .board-picker {
@@ -515,7 +567,7 @@
   }
 
   .programming-workspace {
-    grid-template-columns: 160px minmax(0, 1fr);
+    grid-template-columns: var(--programming-sidebar-width, 160px) minmax(0, 1fr);
     height: calc(100% - 104px);
   }
 
@@ -544,7 +596,23 @@
   }
 
   .programming-workspace {
-    grid-template-columns: 118px minmax(0, 1fr);
+    grid-template-columns: var(--programming-sidebar-width, 118px) minmax(0, 1fr);
+  }
+
+  .programming-sidebar-handle {
+    top: 12px;
+    right: -25px;
+    min-height: 42px;
+    gap: 2px;
+    border-left: 1px solid #364140;
+    border-radius: 4px;
+  }
+
+  .programming-sidebar-grip { display: none; }
+
+  .programming-sidebar-handle button {
+    width: 24px;
+    height: 38px;
   }
 
   .sketch-sidebar-heading,
