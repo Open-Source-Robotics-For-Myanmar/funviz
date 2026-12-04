@@ -129,6 +129,10 @@ function Visualizer() {
   const [showTfFrames, setShowTfFrames] = useState(false);
   const [navPanelWidth, setNavPanelWidth] = useState(266);
   const [navPanelOpen, setNavPanelOpen] = useState(true);
+  const [blocklyMode, setBlocklyMode] = useState(false);
+  const [blocklyRunning, setBlocklyRunning] = useState(false);
+  const blocklyActionsRef = useRef(null);
+  const panelWidthBeforeBlocklyRef = useRef(266);
 
   const { mapData } = useContext(MapContext);
   const mapMeshRef = useRef(null);
@@ -1361,6 +1365,18 @@ function Visualizer() {
     console.log("Joystick released");
   };
 
+  const toggleBlocklyMode = () => {
+    if (blocklyMode) {
+      if (blocklyRunning) blocklyActionsRef.current?.stopProgram();
+      setNavPanelWidth(panelWidthBeforeBlocklyRef.current);
+    } else {
+      panelWidthBeforeBlocklyRef.current = navPanelWidth;
+      setNavPanelOpen(true);
+      setNavPanelWidth(Math.min(460, Math.max(320, window.innerWidth * 0.38)));
+    }
+    setBlocklyMode((active) => !active);
+  };
+
   return (
     <TFProvider
       ros={ros}
@@ -1590,6 +1606,11 @@ function Visualizer() {
           panelOpen={navPanelOpen}
           onPanelToggle={() => setNavPanelOpen((open) => !open)}
           onPanelResize={setNavPanelWidth}
+          blocklyMode={blocklyMode}
+          onBlocklyToggle={toggleBlocklyMode}
+          blocklyActionsRef={blocklyActionsRef}
+          blocklyRunning={blocklyRunning}
+          onBlocklyRunningChange={setBlocklyRunning}
         />
         <VirtualJoystick
           ros={ros}

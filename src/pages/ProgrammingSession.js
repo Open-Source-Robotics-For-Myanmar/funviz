@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { API_BASE_URL, loadJsonData, saveJsonData } from "../data/dataStore";
-import RobotBlocksEditor from "./RobotBlocksEditor";
 import "./ProgrammingSession.css";
 
 const SKETCH_KEY = "funviz.sketchSource";
-const ARDUINO_KEY = "funviz.arduinoSketch";
+const firmware_KEY = "funviz.firmwareSketch";
 const previousStarterSketch = `// FunViz Sketch
 // Write a JavaScript sketch here.
 
@@ -32,9 +31,9 @@ export function drawSketch(context, width, height) {
   context.fill();
 }
 `;
-const starterArduino = `#include <Arduino.h>
+const starterfirmware = `#include <firmware.h>
 
-// FunViz Arduino C++ program
+// FunViz firmware C++ program
 
 void setup() {
   pinMode(LED_BUILTIN, OUTPUT);
@@ -48,13 +47,13 @@ void loop() {
 }
 `;
 const DEFAULT_ESP32_LIBRARIES = [
-  "bblanchon/ArduinoJson@7.4.3",
+  "bblanchon/firmwareJson@7.4.3",
   "knolleary/PubSubClient@2.8.0",
   "adafruit/Adafruit Unified Sensor@1.1.15",
   "adafruit/Adafruit NeoPixel@1.15.6",
 ];
 
-const requestArduinoApi = async (path, options = {}) => {
+const requestfirmwareApi = async (path, options = {}) => {
   const response = await fetch(`${API_BASE_URL}${path}`, options);
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error || `PlatformIO request failed (${response.status})`);
@@ -64,7 +63,7 @@ const requestArduinoApi = async (path, options = {}) => {
 const wait = (duration) => new Promise((resolve) => window.setTimeout(resolve, duration));
 
 const ProgrammingSession = () => {
-  const [activeSession, setActiveSession] = useState("blocks");
+  const [activeSession, setActiveSession] = useState("firmware");
   const [sidebarWidth, setSidebarWidth] = useState(228);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [resizingSidebar, setResizingSidebar] = useState(false);
@@ -72,7 +71,7 @@ const ProgrammingSession = () => {
     const savedSketch = localStorage.getItem(SKETCH_KEY);
     return {
       sketch: !savedSketch || savedSketch === previousStarterSketch ? starterSketch : savedSketch,
-      arduino: localStorage.getItem(ARDUINO_KEY) || starterArduino,
+      firmware: localStorage.getItem(firmware_KEY) || starterfirmware,
     };
   });
   const [board, setBoard] = useState("esp32dev");
@@ -94,14 +93,14 @@ const ProgrammingSession = () => {
   const [savedAt, setSavedAt] = useState(null);
   const lineNumbersRef = useRef(null);
   const isBlocks = activeSession === "blocks";
-  const isArduino = activeSession === "arduino";
+  const isfirmware = activeSession === "firmware";
   const code = isBlocks ? "" : sources[activeSession];
-  const filename = isArduino ? "main.cpp" : "sketch.js";
+  const filename = isfirmware ? "main.cpp" : "sketch.js";
   const lines = code.split("\n").length;
 
   useEffect(() => {
     localStorage.setItem(SKETCH_KEY, sources.sketch);
-    localStorage.setItem(ARDUINO_KEY, sources.arduino);
+    localStorage.setItem(firmware_KEY, sources.firmware);
   }, [sources]);
 
   useEffect(() => {
@@ -109,15 +108,15 @@ const ProgrammingSession = () => {
     const loadProject = async () => {
       try {
         const [project, status] = await Promise.all([
-          loadJsonData("arduino_project"),
-          requestArduinoApi("/api/arduino/status"),
+          loadJsonData("firmware_project"),
+          requestfirmwareApi("/api/firmware/status"),
         ]);
         if (!active) return;
         setPlatformioStatus(status.available
           ? { state: "ready", message: `PlatformIO ${status.version}` }
           : { state: "missing", message: status.message });
         if (project.initialized) {
-          setSources((current) => ({ ...current, arduino: project.source || current.arduino }));
+          setSources((current) => ({ ...current, firmware: project.source || current.firmware }));
           setBoard(project.boardId || "esp32dev");
           setPlatformId(project.platformId || "espressif32");
           setPlatformVersion(project.platformVersion || (project.platformId === "espressif32" ? "8.0.0" : ""));
@@ -143,7 +142,7 @@ const ProgrammingSession = () => {
     if (platformioStatus.state !== "ready") return;
     let active = true;
     const timer = window.setTimeout(() => {
-      requestArduinoApi(`/api/arduino/boards?search=${encodeURIComponent(boardSearch)}`)
+      requestfirmwareApi(`/api/firmware/boards?search=${encodeURIComponent(boardSearch)}`)
         .then((result) => { if (active) setBoards(result.boards || []); })
         .catch((error) => { if (active) setPlatformioStatus({ state: "error", message: error.message }); });
     }, 250);
@@ -152,7 +151,7 @@ const ProgrammingSession = () => {
 
   useEffect(() => {
     if (platformioStatus.state !== "ready") return;
-    requestArduinoApi("/api/arduino/ports")
+    requestfirmwareApi("/api/firmware/ports")
       .then((result) => setPorts(result.ports || []))
       .catch(() => setPorts([]));
   }, [platformioStatus.state]);
@@ -160,9 +159,9 @@ const ProgrammingSession = () => {
   useEffect(() => {
     if (!projectReady) return undefined;
     const timer = window.setTimeout(() => {
-      saveJsonData("arduino_project", {
+      saveJsonData("firmware_project", {
         initialized: true,
-        source: sources.arduino,
+        source: sources.firmware,
         boardId: board,
         platformId,
         platformVersion,
@@ -170,10 +169,10 @@ const ProgrammingSession = () => {
         transport,
         uploadTarget,
         boardSearch,
-      }).catch((error) => setStatus(`Could not save Arduino project: ${error.message}`));
+      }).catch((error) => setStatus(`Could not save firmware project: ${error.message}`));
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [projectReady, sources.arduino, board, platformId, platformVersion, dependencies, transport, uploadTarget, boardSearch]);
+  }, [projectReady, sources.firmware, board, platformId, platformVersion, dependencies, transport, uploadTarget, boardSearch]);
 
   const setCode = (nextCode) => {
     setSources((current) => ({ ...current, [activeSession]: nextCode }));
@@ -181,12 +180,12 @@ const ProgrammingSession = () => {
   };
 
   const saveSketch = () => {
-    localStorage.setItem(isArduino ? ARDUINO_KEY : SKETCH_KEY, code);
+    localStorage.setItem(isfirmware ? firmware_KEY : SKETCH_KEY, code);
     setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
-    if (isArduino) {
-      saveJsonData("arduino_project", {
+    if (isfirmware) {
+      saveJsonData("firmware_project", {
         initialized: true,
-        source: sources.arduino,
+        source: sources.firmware,
         boardId: board,
         platformId,
         platformVersion,
@@ -194,22 +193,22 @@ const ProgrammingSession = () => {
         transport,
         uploadTarget,
         boardSearch,
-      }).then(() => setStatus("Saved to src/data/arduino_project.json"))
-        .catch((error) => setStatus(`Could not save Arduino project: ${error.message}`));
+      }).then(() => setStatus("Saved to src/data/firmware_project.json"))
+        .catch((error) => setStatus(`Could not save firmware project: ${error.message}`));
     } else {
       setStatus("Saved in this browser");
     }
   };
 
-  const downloadArduinoProject = async () => {
+  const downloadfirmwareProject = async () => {
     setStatus("Preparing PlatformIO project ZIP…");
     try {
-      const response = await fetch(`${API_BASE_URL}/api/arduino/download`, {
+      const response = await fetch(`${API_BASE_URL}/api/firmware/download`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           project: {
-            source: sources.arduino,
+            source: sources.firmware,
             boardId: board,
             platformId,
             platformVersion,
@@ -224,7 +223,7 @@ const ProgrammingSession = () => {
       const fileUrl = URL.createObjectURL(await response.blob());
       const anchor = document.createElement("a");
       anchor.href = fileUrl;
-      anchor.download = "funviz-arduino-project.zip";
+      anchor.download = "funviz-firmware-project.zip";
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
       setStatus("PlatformIO project ZIP downloaded");
@@ -234,8 +233,8 @@ const ProgrammingSession = () => {
   };
 
   const downloadSketch = () => {
-    if (isArduino) {
-      downloadArduinoProject();
+    if (isfirmware) {
+      downloadfirmwareProject();
       return;
     }
     const file = new Blob([code], { type: "text/plain;charset=utf-8" });
@@ -255,7 +254,7 @@ const ProgrammingSession = () => {
     setStatus(operation === "compile" ? "Compiling with PlatformIO…" : "Uploading with PlatformIO…");
     try {
       const project = {
-        source: sources.arduino,
+        source: sources.firmware,
         boardId: board,
         platformId,
         platformVersion,
@@ -264,7 +263,7 @@ const ProgrammingSession = () => {
         target: uploadTarget,
         otaPassword,
       };
-      const { jobId } = await requestArduinoApi("/api/arduino/jobs", {
+      const { jobId } = await requestfirmwareApi("/api/firmware/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ operation, project }),
@@ -272,7 +271,7 @@ const ProgrammingSession = () => {
       let job;
       do {
         await wait(850);
-        job = await requestArduinoApi(`/api/arduino/jobs/${jobId}`);
+        job = await requestfirmwareApi(`/api/firmware/jobs/${jobId}`);
         setJobOutput(job.output || "");
       } while (["queued", "running"].includes(job.state));
       setStatus(job.state === "succeeded"
@@ -307,13 +306,13 @@ const ProgrammingSession = () => {
           Visualizer
         </Link>
         <div className="programming-title">
-          <span>WORKSPACE / {isBlocks ? "BLOCKLY PROGRAMMING" : isArduino ? "ARDUINO" : "SKETCH"}</span>
+          <span>WORKSPACE / {isBlocks ? "BLOCKLY PROGRAMMING" : isfirmware ? "firmware" : "SKETCH"}</span>
           <h1>{isBlocks ? "Blockly Programming" : "Programming session"}</h1>
         </div>
         <div className="editor-actions">
           <span className="save-indicator">{savedAt ? `Saved ${savedAt}` : status}</span>
           {!isBlocks && <button type="button" className="editor-button secondary" onClick={saveSketch}>Save</button>}
-          {!isBlocks && <button type="button" className="editor-button primary" onClick={downloadSketch}>Download {isArduino ? "project ZIP" : ".js"}</button>}
+          {!isBlocks && <button type="button" className="editor-button primary" onClick={downloadSketch}>Download {isfirmware ? "project ZIP" : ".js"}</button>}
         </div>
       </header>
 
@@ -346,31 +345,19 @@ const ProgrammingSession = () => {
           <div className="sketch-sidebar-heading">SESSIONS</div>
           <button
             type="button"
-            className={`sketch-file${isBlocks ? " active" : ""}`}
-            aria-pressed={isBlocks}
+            className={`sketch-file${isfirmware ? " active" : ""}`}
+            aria-pressed={isfirmware}
             onClick={() => {
-              setActiveSession("blocks");
-              setStatus("Blockly programming");
-            }}
-          >
-            <span className="code-file-icon blocks-file-icon">IF</span>
-            Blockly Programming
-          </button>
-          <button
-            type="button"
-            className={`sketch-file${isArduino ? " active" : ""}`}
-            aria-pressed={isArduino}
-            onClick={() => {
-              setActiveSession("arduino");
-              setStatus("Arduino session");
+              setActiveSession("firmware");
+              setStatus("firmware session");
             }}
           >
             <span className="code-file-icon">CPP</span>
-            Arduino
+            firmware
           </button>
-          {isArduino && (
-            <div className="arduino-project-options">
-              <div className="arduino-option-group">
+          {isfirmware && (
+            <div className="firmware-project-options">
+              <div className="firmware-option-group">
                 <label htmlFor="board-search">BOARD SEARCH</label>
                 <div className="board-search-row">
                   <input id="board-search" value={boardSearch} onChange={(event) => setBoardSearch(event.target.value)} placeholder="e.g. ESP32, Uno" />
@@ -391,20 +378,20 @@ const ProgrammingSession = () => {
                   {boards.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name} — {candidate.id}</option>)}
                 </select>
               </div>
-              <div className="arduino-option-group">
+              <div className="firmware-option-group">
                 <label htmlFor="platform-version">PLATFORM VERSION</label>
                 <input id="platform-version" value={platformVersion} onChange={(event) => setPlatformVersion(event.target.value)} placeholder="Exact version, e.g. 8.0.0" />
-                <small>{platformId === "espressif32" ? "ESP32 platform 8.0.0 is paired with Arduino Core 3.3.12." : `Using ${platformId}; choose its exact PlatformIO version.`}</small>
+                <small>{platformId === "espressif32" ? "ESP32 platform 8.0.0 is paired with firmware Core 3.3.12." : `Using ${platformId}; choose its exact PlatformIO version.`}</small>
               </div>
-              <div className="arduino-option-group">
-                <div className="arduino-dependencies-heading">
-                  <label htmlFor="arduino-dependencies">PINNED LIBRARIES</label>
+              <div className="firmware-option-group">
+                <div className="firmware-dependencies-heading">
+                  <label htmlFor="firmware-dependencies">PINNED LIBRARIES</label>
                   <button type="button" onClick={() => setDependencies(DEFAULT_ESP32_LIBRARIES.join("\n"))}>Restore defaults</button>
                 </div>
-                <textarea id="arduino-dependencies" value={dependencies} onChange={(event) => setDependencies(event.target.value)} placeholder={'owner/library@1.2.3\nanother/library@4.5.6'} rows={4} />
-                <small>Defaults: ArduinoJson, MQTT, Adafruit sensors, and NeoPixel. Remove any you do not need.</small>
+                <textarea id="firmware-dependencies" value={dependencies} onChange={(event) => setDependencies(event.target.value)} placeholder={'owner/library@1.2.3\nanother/library@4.5.6'} rows={4} />
+                <small>Defaults: firmwareJson, MQTT, Adafruit sensors, and NeoPixel. Remove any you do not need.</small>
               </div>
-              <div className="arduino-option-group">
+              <div className="firmware-option-group">
                 <label htmlFor="upload-transport">UPLOAD METHOD</label>
                 <select id="upload-transport" value={transport} onChange={(event) => setTransport(event.target.value)}>
                   <option value="usb">USB serial</option>
@@ -412,21 +399,21 @@ const ProgrammingSession = () => {
                 </select>
               </div>
               {transport === "usb" ? (
-                <div className="arduino-option-group">
+                <div className="firmware-option-group">
                   <label htmlFor="upload-target">SERIAL PORT</label>
                   <div className="board-search-row">
                     <select id="upload-target" value={uploadTarget} onChange={(event) => setUploadTarget(event.target.value)}>
                       <option value="">Choose port</option>
                       {ports.map((port) => <option key={port.path} value={port.path}>{port.path} — {port.description}</option>)}
                     </select>
-                    <button type="button" onClick={() => requestArduinoApi("/api/arduino/ports").then((result) => setPorts(result.ports || [])).catch((error) => setStatus(error.message))} title="Refresh serial ports">↻</button>
+                    <button type="button" onClick={() => requestfirmwareApi("/api/firmware/ports").then((result) => setPorts(result.ports || [])).catch((error) => setStatus(error.message))} title="Refresh serial ports">↻</button>
                   </div>
                 </div>
               ) : (
-                <div className="arduino-option-group">
+                <div className="firmware-option-group">
                   <label htmlFor="upload-target">BOARD IP / HOSTNAME</label>
                   <input id="upload-target" value={uploadTarget} onChange={(event) => setUploadTarget(event.target.value)} placeholder="192.168.1.50 or esp32.local" />
-                  <small>Firmware must already have ArduinoOTA enabled. First flash it over USB.</small>
+                  <small>Firmware must already have firmwareOTA enabled. First flash it over USB.</small>
                   <label htmlFor="ota-password">OTA PASSWORD (OPTIONAL)</label>
                   <input id="ota-password" type="password" value={otaPassword} onChange={(event) => setOtaPassword(event.target.value)} autoComplete="new-password" placeholder="Used for this upload only" />
                   <small>Password is kept in memory for this page and is not saved in the project JSON.</small>
@@ -435,24 +422,24 @@ const ProgrammingSession = () => {
               <div className={`platformio-state ${platformioStatus.state}`} role="status">{platformioStatus.message}</div>
             </div>
           )}
-          {!isArduino && <div className="sidebar-session-status">
+          {!isfirmware && <div className="sidebar-session-status">
             <span className="session-status-dot" />
             <span>EDITOR READY</span>
           </div>}
-          {isArduino && <div className="arduino-actions">
+          {isfirmware && <div className="firmware-actions">
             <button type="button" className="editor-button" disabled={jobRunning || platformioStatus.state !== "ready" || !platformVersion.trim()} onClick={() => runPlatformioJob("compile")}>Compile</button>
             <button type="button" className="editor-button primary" disabled={jobRunning || platformioStatus.state !== "ready" || !platformVersion.trim() || !canUpload} onClick={() => runPlatformioJob("upload")}>Upload</button>
           </div>
           }
         </aside>
 
-        {isBlocks ? <RobotBlocksEditor /> : <section className="sketch-editor" aria-label={isArduino ? "Arduino program editor" : "JavaScript sketch editor"}>
+        <section className="sketch-editor" aria-label={isfirmware ? "firmware program editor" : "JavaScript sketch editor"}>
           <div className="editor-tabbar">
             <div className="active-editor-tab">
-              <span className={`code-file-icon${isArduino ? "" : " js-file-icon"}`}>{isArduino ? "CPP" : "JS"}</span>
+              <span className={`code-file-icon${isfirmware ? "" : " js-file-icon"}`}>{isfirmware ? "CPP" : "JS"}</span>
               {filename}
             </div>
-            <span className="editor-language">{isArduino ? "C++" : "JavaScript"}</span>
+            <span className="editor-language">{isfirmware ? "C++" : "JavaScript"}</span>
           </div>
           <div className="editor-body">
             <div className="line-numbers" ref={lineNumbersRef} aria-hidden="true">
@@ -472,7 +459,7 @@ const ProgrammingSession = () => {
               }}
             />
           </div>
-          {isArduino && <section className="platformio-console" aria-label="Compile and upload output">
+          {isfirmware && <section className="platformio-console" aria-label="Compile and upload output">
             <div className="platformio-console-heading">
               <strong>PLATFORMIO OUTPUT</strong>
               <span>{jobRunning ? "RUNNING" : status}</span>
@@ -481,9 +468,9 @@ const ProgrammingSession = () => {
           </section>}
           <footer className="editor-statusbar">
             <span><i /> {status}</span>
-            <span>{isArduino ? board.toUpperCase() : "SKETCH"} <b>·</b> {lines} LINES</span>
+            <span>{isfirmware ? board.toUpperCase() : "SKETCH"} <b>·</b> {lines} LINES</span>
           </footer>
-        </section>}
+        </section>
       </div>
     </main>
   );

@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
+import React, { forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
 import * as Blockly from "blockly";
 import "blockly/blocks";
 import "blockly/msg/en";
@@ -128,21 +128,21 @@ const toolboxForPoints = (points) => ({
   ],
 });
 
-const blockHasRosAction = (block) => {
-  if (["funviz_spin", "funviz_go_point"].includes(block.type)) return true;
-  if (block.inputList.some((input) => {
-    let child = input.connection?.targetBlock();
-    while (child) {
-      if (blockHasRosAction(child)) return true;
-      child = child.getNextBlock();
+const appendRunnableBlocks = (firstBlock, sequence = []) => {
+  let block = firstBlock;
+  while (block) {
+    if (["funviz_wait", "funviz_spin", "funviz_go_point"].includes(block.type)) {
+      sequence.push(block);
+    } else if (block.type === "funviz_if_else") {
+      const condition = block.getInputTargetBlock("CONDITION")?.getFieldValue("BOOL") === "TRUE";
+      appendRunnableBlocks(block.getInputTargetBlock(condition ? "THEN" : "ELSE"), sequence);
     }
-    return false;
-  })) return true;
-  const next = block.getNextBlock();
-  return Boolean(next && blockHasRosAction(next));
+    block = block.getNextBlock();
+  }
+  return sequence;
 };
 
-const RobotBlocksEditor = () => {
+const RobotBlocksEditor = forwardRef(({ onRunningChange, sidebarMode = false }, ref) => {
   const ros = useContext(RosContext);
   const hostRef = useRef(null);
   const workspaceRef = useRef(null);
@@ -168,6 +168,10 @@ const RobotBlocksEditor = () => {
       setLogs((current) => [...current, `Could not load map points: ${error.message}`]);
     }
   }, []);
+
+  useEffect(() => {
+    onRunningChange?.(running);
+  }, [running, onRunningChange]);
 
   useEffect(() => {
     refreshSavedPoints();
@@ -203,9 +207,12 @@ const RobotBlocksEditor = () => {
     };
     workspace.addChangeListener(persistWorkspace);
     const resize = () => Blockly.svgResize(workspace);
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(hostRef.current);
     window.addEventListener("resize", resize);
     requestAnimationFrame(resize);
     return () => {
+      resizeObserver.disconnect();
       window.removeEventListener("resize", resize);
       workspace.dispose();
       workspaceRef.current = null;
@@ -249,7 +256,7 @@ const RobotBlocksEditor = () => {
       let message;
       try { message = JSON.parse(event.data); } catch { return; }
       if (message.id !== goalId || message.action !== actionName || message.op !== "action_result") return;
-      if (message.status === 4 && message.result) {
+      if (message.status === 4) {
         setLogs((current) => [...current, completedMessage]);
         finish(null, true);
       } else if (message.status === 5 || message.status === 6) {
@@ -317,43 +324,16 @@ const RobotBlocksEditor = () => {
     waitResolversRef.current.set(timer, resolve);
   });
 
-  const runBlockChain = async (firstBlock) => {
-    let block = firstBlock;
-    while (block && runningRef.current) {
-      if (block.type === "funviz_wait") {
-        const seconds = block.getFieldValue("SECONDS");
-        setLogs((current) => [...current, `Step: wait ${seconds} seconds`]);
-        if (!await waitForSeconds(seconds)) return;
-      } else if (block.type === "funviz_spin") {
-        const degrees = block.getFieldValue("DEGREES");
-        setLogs((current) => [...current, `Step: spin ${degrees}°`]);
-        const success = await spin(degrees);
-        if (!success) return;
-      } else if (block.type === "funviz_go_point") {
-        const pointId = block.getFieldValue("POINT_ID");
-        const point = savedPoints.find((savedPoint) => savedPoint.id === pointId);
-        setLogs((current) => [...current, `Step: go to ${point?.name || "saved point"}`]);
-        const success = await navigateToPoint(pointId);
-        if (!success) return;
-      } else if (block.type === "funviz_if_else") {
-        const conditionBlock = block.getInputTargetBlock("CONDITION");
-        const condition = conditionBlock?.getFieldValue("BOOL") === "TRUE";
-        setLogs((current) => [...current, `If condition is ${condition}`]);
-        await runBlockChain(block.getInputTargetBlock(condition ? "THEN" : "ELSE"));
-      }
-      block = block.getNextBlock();
-    }
-  };
-
   const runProgram = async () => {
     const workspace = workspaceRef.current;
     if (!workspace) return;
     const roots = workspace.getTopBlocks(true);
-    if (!roots.length) {
-      setLogs(["Add blocks from Motion or Control to start a script."]);
+    const sequence = roots.flatMap((root) => appendRunnableBlocks(root));
+    if (!sequence.length) {
+      setLogs(["Add Go to point, Spin, or Wait blocks to create a runnable script."]);
       return;
     }
-    if (roots.some(blockHasRosAction) && !ros?.isConnected) {
+    if (sequence.some((block) => ["funviz_spin", "funviz_go_point"].includes(block.type)) && !ros?.isConnected) {
       setLogs(["Connect ROS 2 before running Spin or Go to point blocks. Wait and If can run without ROS."]);
       return;
     }
@@ -361,16 +341,38 @@ const RobotBlocksEditor = () => {
     setRunning(true);
     setLogs(["Blockly script started"]);
     try {
-      for (const root of roots) {
-        await runBlockChain(root);
-        if (!runningRef.current) break;
+      for (let index = 0; index < sequence.length && runningRef.current; index += 1) {
+        const block = sequence[index];
+        block.select();
+        setLogs((current) => [...current, `Step ${index + 1} of ${sequence.length}`]);
+        if (block.type === "funviz_wait") {
+          const seconds = block.getFieldValue("SECONDS");
+          setLogs((current) => [...current, `Wait ${seconds} seconds`]);
+          if (!await waitForSeconds(seconds)) break;
+        } else if (block.type === "funviz_spin") {
+          const degrees = block.getFieldValue("DEGREES");
+          setLogs((current) => [...current, `Spin ${degrees}°`]);
+          const succeeded = await spin(degrees);
+          if (!succeeded && runningRef.current) throw new Error("Spin action was canceled");
+          if (!succeeded) break;
+        } else if (block.type === "funviz_go_point") {
+          const pointId = block.getFieldValue("POINT_ID");
+          const point = savedPoints.find((savedPoint) => savedPoint.id === pointId);
+          setLogs((current) => [...current, `Go to ${point?.name || "saved point"}`]);
+          const succeeded = await navigateToPoint(pointId);
+          if (!succeeded && runningRef.current) throw new Error("Navigation action was canceled");
+          if (!succeeded) break;
+        }
       }
-      if (runningRef.current) setLogs((current) => [...current, "Blockly script complete"]);
+      if (runningRef.current) {
+        setLogs((current) => [...current, "Blockly script complete"]);
+      }
       else setLogs((current) => [...current, "Blockly script stopped"]);
     } catch (error) {
       runningRef.current = false;
       setLogs((current) => [...current, `Error: ${error.message}`]);
     } finally {
+      workspace.getAllBlocks(false).forEach((block) => block.unselect());
       runningRef.current = false;
       setRunning(false);
     }
@@ -396,19 +398,14 @@ const RobotBlocksEditor = () => {
     setLogs([]);
   };
 
+  useImperativeHandle(ref, () => ({ runProgram, stopProgram, clearWorkspace, refreshSavedPoints }));
+
   return (
-    <section className="robot-blockly-editor" aria-label="Blockly robot programming">
+    <section className={`robot-blockly-editor${sidebarMode ? " sidebar-blockly-editor" : ""}`} aria-label="Blockly robot programming">
       <header className="blockly-editor-toolbar">
         <div className="blockly-editor-heading">
           <strong>Blockly Programming</strong>
           <span><i className={connected ? "connected" : ""} />{connected ? "ROS connected" : "ROS offline"}</span>
-        </div>
-        <div className="blockly-editor-actions">
-          <button type="button" onClick={refreshSavedPoints} title="Refresh saved map points">Refresh points</button>
-          <button type="button" onClick={clearWorkspace} disabled={running}>Clear</button>
-          {!running
-            ? <button type="button" className="run" onClick={runProgram}>▶ Run</button>
-            : <button type="button" className="stop" onClick={stopProgram}>■ Stop</button>}
         </div>
       </header>
       <div className="blockly-editor-hint">
@@ -423,6 +420,6 @@ const RobotBlocksEditor = () => {
       </footer>
     </section>
   );
-};
+});
 
 export default RobotBlocksEditor;

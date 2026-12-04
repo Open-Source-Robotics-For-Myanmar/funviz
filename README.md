@@ -7,7 +7,7 @@ FunViz က ROS 2 robot data များကို browser ထဲတွင် 2D/
 - Node.js နှင့် npm
 - ROS 2 environment နှင့် `rosbridge_server` package
 - Browser မှ ROS data ကြည့်ရန် robot သို့မဟုတ် simulator က ROS topic များ ထုတ်လွှင့်နေရမည်။
-- Arduino project များကို compile/upload လုပ်ရန် PlatformIO Core (`pio`) လိုအပ်သည်။ PlatformIO installer သည် သီးခြား Python environment ကို စီမံပေးသည်။
+- firmware project များကို compile/upload လုပ်ရန် PlatformIO Core (`pio`) လိုအပ်သည်။ PlatformIO installer သည် သီးခြား Python environment ကို စီမံပေးသည်။
 
 ## $\color{red}{\text{FunViz တပ်ဆင်ခြင်း}}$
 
@@ -46,7 +46,9 @@ npm start
 
 `.env.local` ကို ပြင်ဆင်ပြီးပါက `npm start` ကို ပြန်စတင်ပါ။
 
-## $\color{red}{\text{Arduino compile နှင့် upload အတွက် PlatformIO တပ်ဆင်ခြင်း}}$
+ဖုန်း သို့မဟုတ် အခြားစက်မှ ဖွင့်လိုပါက server နှင့် စက်နှစ်ခုလုံးကို network တစ်ခုတည်းတွင် ချိတ်ထားပြီး `localhost` အစား server ၏ LAN IP ကို သုံးပါ။ ဥပမာ `http://192.168.1.20:3000`။ Shared JSON data API သည် port `3001` ကို သုံးသောကြောင့် firewall တွင် TCP `3000` နှင့် `3001` ကို ခွင့်ပြုထားရပါမည်။ API သည် server ပေါ်ရှိ `src/data/*.json` ဖိုင်များကို အသုံးပြုသဖြင့် browser တစ်ခုချင်းစီ၏ local storage မဟုတ်ဘဲ စက်အားလုံးက တူညီသော points နှင့် settings ကို မြင်ရပါမည်။
+
+## $\color{red}{\text{firmware compile နှင့် upload အတွက် PlatformIO တပ်ဆင်ခြင်း}}$
 
 Linux တွင် PlatformIO Core တပ်ဆင်ရန် အောက်ပါ command များကို run ပါ။ Installer သည် PlatformIO အတွက် သီးခြား Python environment ဖန်တီးပေးသည်။
 
@@ -71,7 +73,7 @@ pio --version
 
 Windows အတွက် PlatformIO ၏ [တပ်ဆင်ခြင်းလမ်းညွှန်](https://docs.platformio.org/en/stable/core/installation/methods/installer-script.html) ကို ကြည့်ပါ။ PlatformIO ကို တပ်ဆင်ပြီးနောက် `pio --version` အောင်မြင်ကြောင်း စစ်ပြီးမှ FunViz ကို စတင်ပါ။
 
-ESP32 default project သည် PlatformIO `espressif32` platform `8.0.0` နှင့် Arduino ESP32 core `3.3.12` ကို သုံးသည်။ မူလ libraries များမှာ `bblanchon/ArduinoJson@7.4.3`, `knolleary/PubSubClient@2.8.0`, `adafruit/Adafruit Unified Sensor@1.1.15`, နှင့် `adafruit/Adafruit NeoPixel@1.15.6` ဖြစ်သည်။ Programming session တွင် board နှင့် library များကို ပြင်နိုင်သည်။
+ESP32 default project သည် PlatformIO `espressif32` platform `8.0.0` နှင့် firmware ESP32 core `3.3.12` ကို သုံးသည်။ မူလ libraries များမှာ `bblanchon/firmwareJson@7.4.3`, `knolleary/PubSubClient@2.8.0`, `adafruit/Adafruit Unified Sensor@1.1.15`, နှင့် `adafruit/Adafruit NeoPixel@1.15.6` ဖြစ်သည်။ Programming session တွင် board နှင့် library များကို ပြင်နိုင်သည်။
 
 ## $\color{red}{\text{တပ်ဆင်မှုအခက်အခဲဖြေရှင်းခြင်း}}$
 
@@ -83,7 +85,7 @@ mv "$HOME/.platformio/packages/toolchain-xtensa-esp-elf" \
   "$HOME/.platformio/packages/toolchain-xtensa-esp-elf.broken-$(date +%Y%m%d-%H%M%S)"
 ```
 
-- Wi-Fi OTA upload လုပ်ရန် board တွင် ArduinoOTA လက်ခံနိုင်သော firmware ကို USB မှတစ်ဆင့် အရင်တင်ထားရမည်။
+- Wi-Fi OTA upload လုပ်ရန် board တွင် firmwareOTA လက်ခံနိုင်သော firmware ကို USB မှတစ်ဆင့် အရင်တင်ထားရမည်။
 
 ## $\color{red}{\text{လုပ်ဆောင်ချက်များ}}$
 
@@ -95,7 +97,7 @@ mv "$HOME/.platformio/packages/toolchain-xtensa-esp-elf" \
 - ဘယ်ဘက် panel မှ `Navigation`, `Mapping`, `Remapping` mode များကို `/change_mode` topic သို့ တောင်းဆိုနိုင်သည်။ ထို mode များကို လက်ခံကိုင်တွယ်ပေးမည့် ROS node သည် သီးခြားလိုအပ်သည်။
 - Virtual joystick ဖြင့် `geometry_msgs/msg/Twist` command များကို ထုတ်လွှင့်နိုင်သည်။ အသုံးမပြုမီ velocity topic နှင့် robot ကိုက်ညီကြောင်း စစ်ဆေးပါ။
 - `Blockly Programming` session တွင် Blockly workspace မှ `Motion` နှင့် `Control` category block များကို drag လုပ်၍ script တည်ဆောက်နိုင်သည်။ `Spin` ကို degree ဖြင့်၊ `Wait` ကို second ဖြင့် သတ်မှတ်နိုင်သည်။ `If / else` block သည် ပုံမှန် Boolean input ကို သုံးသည်။ `Motion` toolbox တွင် `src/data/points.json` မှ အမည်တပ်ထားသော `Go to` block များကို အလိုအလျောက် ပြသည်။ Workspace ကို browser `localStorage` ထဲတွင် သိမ်းသည်။ `Spin` အတွက် Nav2 `/spin` action လိုအပ်ပြီး `Wait` သည် ROS မချိတ်ထားလည်း အလုပ်လုပ်သည်။
-- `Programming session` တွင် JavaScript canvas sketch နှင့် Arduino C++ project များရေးသားနိုင်သည်။ Arduino source ကို `src/main.cpp` အဖြစ်သုံးပြီး `Download project ZIP` မှ `platformio.ini`၊ board နှင့် pinned libraries များပါဝင်သော project ကို ရယူနိုင်သည်။ PlatformIO ဖြင့် compile လုပ်ခြင်းနှင့် USB သို့မဟုတ် ESP OTA ဖြင့် upload လုပ်ခြင်းလည်း ပါဝင်သည်။
+- `Programming session` တွင် JavaScript canvas sketch နှင့် firmware C++ project များရေးသားနိုင်သည်။ firmware source ကို `src/main.cpp` အဖြစ်သုံးပြီး `Download project ZIP` မှ `platformio.ini`၊ board နှင့် pinned libraries များပါဝင်သော project ကို ရယူနိုင်သည်။ PlatformIO ဖြင့် compile လုပ်ခြင်းနှင့် USB သို့မဟုတ် ESP OTA ဖြင့် upload လုပ်ခြင်းလည်း ပါဝင်သည်။
 
 ## $\color{red}{\text{ROS topic များ}}$
 
