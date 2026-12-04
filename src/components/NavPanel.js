@@ -154,7 +154,7 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
       {blocklyMode ? (
         <>
           <div className="panel-brand">
-            <span className="brand-mark" aria-hidden="true">FV</span>
+            <img className="brand-mark brand-logo" src={`${process.env.PUBLIC_URL}/logo192.png`} alt="" aria-hidden="true" />
             <div><strong>FUNVIZ</strong><span>BLOCKLY PROGRAMMING</span></div>
           </div>
           <div className="blockly-nav-content">
@@ -184,7 +184,7 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
       ) : (
       <>
       <div className="panel-brand">
-        <span className="brand-mark" aria-hidden="true">FV</span>
+        <img className="brand-mark brand-logo" src={`${process.env.PUBLIC_URL}/logo192.png`} alt="" aria-hidden="true" />
         <div>
           <strong>FUNVIZ</strong>
           <span>ROBOT OPERATIONS</span>

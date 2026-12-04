@@ -132,6 +132,12 @@
   font-weight: 700;
 }
 
+.brand-mark.brand-logo {
+  padding: 2px;
+  background: #151a1b;
+  object-fit: contain;
+}
+
 .panel-brand strong,
 .panel-brand div > span {
   display: block;
