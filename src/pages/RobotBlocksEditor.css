@@ -1,5 +1,6 @@
 .robot-blockly-editor {
   --blockly-blue: #4c97ff;
+  position: relative;
   display: flex;
   min-width: 0;
   min-height: 0;
@@ -12,6 +13,12 @@
   color: #303746;
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
+
+.sidebar-blockly-editor { height: 100%; min-height: 0; }
+.sidebar-blockly-editor .blockly-editor-hint { display: none; }
+.sidebar-blockly-editor .blockly-workspace-wrap { min-height: 240px; }
+.sidebar-blockly-editor .blockly-output { min-height: 48px; padding: 6px 8px; gap: 8px; }
+.sidebar-blockly-editor .blockly-output-log { font-size: 8px; }
 
 .blockly-editor-toolbar {
   display: grid;

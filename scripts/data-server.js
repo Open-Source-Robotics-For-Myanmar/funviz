@@ -6,19 +6,20 @@ const { execFile, spawn } = require("child_process");
 const { promisify } = require("util");
 const execFileAsync = promisify(execFile);
 
-const HOST = process.env.DATA_SERVER_HOST || "127.0.0.1";
+// Bind beyond loopback so browsers on other devices can use the shared JSON store.
+const HOST = process.env.DATA_SERVER_HOST || "0.0.0.0";
 const PORT = Number(process.env.DATA_SERVER_PORT || 3001);
 const DATA_DIR = path.join(__dirname, "..", "src", "data");
 const FILES = {
   points: "points.json",
   virtual_walls: "virtual_walls.json",
   settings: "settings.json",
-  arduino_project: "arduino_project.json",
+  firmware_project: "firmware_project.json",
 };
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
-const arduinoJobs = new Map();
-let activeArduinoJob = null;
-let activeArduinoProcess = null;
+const firmwareJobs = new Map();
+let activefirmwareJob = null;
+let activefirmwareProcess = null;
 
 const runPioCapture = async (args, timeout = 30000) => {
   const { stdout, stderr } = await execFileAsync("pio", args, {
@@ -41,21 +42,21 @@ const getPlatformioConfig = ({ platformId, platformVersion, boardId, dependencie
     "[env:funviz]",
     `platform = ${platformId}@${platformVersion}`,
     `board = ${boardId}`,
-    "framework = arduino",
+    "framework = firmware",
   ];
   if (platformId === "espressif32") {
     lines.push(
       "platform_packages =",
-      "  platformio/framework-arduinoespressif32@4.30312.261116"
+      "  platformio/framework-firmwareespressif32@4.30312.261116"
     );
   }
   if (dependencies.length) lines.push("lib_deps =", ...dependencies.map((dependency) => `  ${dependency}`));
   return `${lines.join("\n")}\n`;
 };
 
-const asCppSource = (source) => /^\s*#\s*include\s*[<"]Arduino\.h[>"]/m.test(source)
+const asCppSource = (source) => /^\s*#\s*include\s*[<"]firmware\.h[>"]/m.test(source)
   ? source
-  : `#include <Arduino.h>\n\n${source}`;
+  : `#include <firmware.h>\n\n${source}`;
 
 const crc32 = (buffer) => {
   let crc = 0xffffffff;
@@ -127,8 +128,8 @@ const createZip = (entries) => {
   return Buffer.concat([...localParts, centralDirectory, end]);
 };
 
-const startArduinoJob = (job, project) => {
-  activeArduinoJob = job.id;
+const startfirmwareJob = (job, project) => {
+  activefirmwareJob = job.id;
   job.state = "running";
   job.startedAt = new Date().toISOString();
   const workspace = path.join(os.tmpdir(), "funviz-platformio-workspace");
@@ -154,7 +155,7 @@ const startArduinoJob = (job, project) => {
     if (job.operation === "upload") args.push("--target", "upload");
     return new Promise((resolve) => {
       const child = spawn("pio", args, { cwd: workspace, env: process.env, windowsHide: true });
-      activeArduinoProcess = child;
+      activefirmwareProcess = child;
       const appendOutput = (chunk) => {
         let text = chunk.toString();
         if (project.otaPassword) text = text.split(project.otaPassword).join("[redacted]");
@@ -175,7 +176,7 @@ const startArduinoJob = (job, project) => {
       });
       child.on("close", (code, signal) => {
         clearTimeout(timeout);
-        if (activeArduinoProcess === child) activeArduinoProcess = null;
+        if (activefirmwareProcess === child) activefirmwareProcess = null;
         job.exitCode = code;
         job.signal = signal;
         job.state = code === 0 ? "succeeded" : "failed";
@@ -193,7 +194,7 @@ const startArduinoJob = (job, project) => {
     })
     .finally(async () => {
       await fs.rm(path.join(workspace, "platformio.ini"), { force: true }).catch(() => {});
-      activeArduinoJob = null;
+      activefirmwareJob = null;
     });
 };
 
@@ -250,7 +251,7 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
-  if (request.url === "/api/arduino/status" && request.method === "GET") {
+  if (request.url === "/api/firmware/status" && request.method === "GET") {
     try {
       const { stdout } = await runPioCapture(["--version"]);
       sendJson(response, 200, { available: true, version: stdout.trim() });
@@ -263,7 +264,7 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
-  if (request.url.startsWith("/api/arduino/boards") && request.method === "GET") {
+  if (request.url.startsWith("/api/firmware/boards") && request.method === "GET") {
     const search = new URL(request.url, "http://localhost").searchParams.get("search") || "esp32";
     if (!/^[a-zA-Z0-9 _.-]{1,80}$/.test(search)) {
       sendJson(response, 400, { error: "Board search contains unsupported characters" });
@@ -284,7 +285,7 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
-  if (request.url === "/api/arduino/ports" && request.method === "GET") {
+  if (request.url === "/api/firmware/ports" && request.method === "GET") {
     try {
       const { stdout } = await runPioCapture(["device", "list", "--serial", "--json-output"], 30000);
       const result = parsePioJson(stdout);
@@ -299,7 +300,7 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
-  if (request.url === "/api/arduino/download" && request.method === "POST") {
+  if (request.url === "/api/firmware/download" && request.method === "POST") {
     try {
       const body = await readBody(request);
       const project = body.project || {};
@@ -307,7 +308,7 @@ const server = http.createServer(async (request, response) => {
       const platformId = project.platformId || "";
       const platformVersion = project.platformVersion || "";
       const dependencies = Array.isArray(project.dependencies) ? project.dependencies : [];
-      if (typeof project.source !== "string" || !project.source.trim()) throw new Error("Arduino source is empty");
+      if (typeof project.source !== "string" || !project.source.trim()) throw new Error("firmware source is empty");
       if (!/^[a-zA-Z0-9_-]+$/.test(boardId)) throw new Error("Select a valid PlatformIO board");
       if (!/^[a-zA-Z0-9_-]+$/.test(platformId)) throw new Error("Select a valid PlatformIO platform");
       if (!/^\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.-]+)?$/.test(platformVersion)) {
@@ -318,16 +319,16 @@ const server = http.createServer(async (request, response) => {
       }
 
       const zip = createZip([
-        { name: "funviz-arduino-project/platformio.ini", content: getPlatformioConfig({ platformId, platformVersion, boardId, dependencies }) },
-        { name: "funviz-arduino-project/src/main.cpp", content: asCppSource(project.source) },
+        { name: "funviz-firmware-project/platformio.ini", content: getPlatformioConfig({ platformId, platformVersion, boardId, dependencies }) },
+        { name: "funviz-firmware-project/src/main.cpp", content: asCppSource(project.source) },
         {
-          name: "funviz-arduino-project/README.md",
-          content: "# FunViz Arduino project\n\nOpen this folder in PlatformIO and build the `funviz` environment. The project uses the board, platform, and exact library versions selected when this ZIP was downloaded.\n",
+          name: "funviz-firmware-project/README.md",
+          content: "# FunViz firmware project\n\nOpen this folder in PlatformIO and build the `funviz` environment. The project uses the board, platform, and exact library versions selected when this ZIP was downloaded.\n",
         },
       ]);
       response.writeHead(200, {
         "Content-Type": "application/zip",
-        "Content-Disposition": 'attachment; filename="funviz-arduino-project.zip"',
+        "Content-Disposition": 'attachment; filename="funviz-firmware-project.zip"',
         "Content-Length": zip.length,
         "Cache-Control": "no-store",
       });
@@ -338,8 +339,8 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
-  if (request.url === "/api/arduino/jobs" && request.method === "POST") {
-    if (activeArduinoJob) {
+  if (request.url === "/api/firmware/jobs" && request.method === "POST") {
+    if (activefirmwareJob) {
       sendJson(response, 409, { error: "Another PlatformIO compile or upload is already running" });
       return;
     }
@@ -352,7 +353,7 @@ const server = http.createServer(async (request, response) => {
       const platformVersion = project.platformVersion || "";
       const dependencies = Array.isArray(project.dependencies) ? project.dependencies : [];
       if (!["compile", "upload"].includes(operation)) throw new Error("Choose compile or upload");
-      if (typeof project.source !== "string" || !project.source.trim()) throw new Error("Arduino source is empty");
+      if (typeof project.source !== "string" || !project.source.trim()) throw new Error("firmware source is empty");
       if (!/^[a-zA-Z0-9_-]+$/.test(boardId)) throw new Error("Select a valid PlatformIO board");
       if (!/^[a-zA-Z0-9_-]+$/.test(platformId)) throw new Error("Select a valid PlatformIO platform");
       if (!/^\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.-]+)?$/.test(platformVersion)) {
@@ -378,13 +379,13 @@ const server = http.createServer(async (request, response) => {
 
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const job = { id, operation, state: "queued", output: "", exitCode: null };
-      arduinoJobs.set(id, job);
-      while (arduinoJobs.size > 20) {
-        const oldest = arduinoJobs.keys().next().value;
-        if (arduinoJobs.get(oldest)?.state === "running") break;
-        arduinoJobs.delete(oldest);
+      firmwareJobs.set(id, job);
+      while (firmwareJobs.size > 20) {
+        const oldest = firmwareJobs.keys().next().value;
+        if (firmwareJobs.get(oldest)?.state === "running") break;
+        firmwareJobs.delete(oldest);
       }
-      startArduinoJob(job, { ...project, boardId, platformId, platformVersion, dependencies });
+      startfirmwareJob(job, { ...project, boardId, platformId, platformVersion, dependencies });
       sendJson(response, 202, { jobId: id });
     } catch (error) {
       sendJson(response, 400, { error: error.message });
@@ -392,9 +393,9 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
-  const jobMatch = request.url.match(/^\/api\/arduino\/jobs\/([a-zA-Z0-9-]+)$/);
+  const jobMatch = request.url.match(/^\/api\/firmware\/jobs\/([a-zA-Z0-9-]+)$/);
   if (jobMatch && request.method === "GET") {
-    const job = arduinoJobs.get(jobMatch[1]);
+    const job = firmwareJobs.get(jobMatch[1]);
     if (!job) sendJson(response, 404, { error: "Compile/upload job not found" });
     else sendJson(response, 200, job);
     return;
@@ -451,7 +452,7 @@ server.listen(PORT, HOST, () => {
 });
 
 const shutdown = () => {
-  activeArduinoProcess?.kill("SIGTERM");
+  activefirmwareProcess?.kill("SIGTERM");
   server.close(() => process.exit(0));
 };
 process.on("SIGINT", shutdown);

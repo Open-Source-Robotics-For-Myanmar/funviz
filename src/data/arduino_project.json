@@ -1,11 +1,11 @@
 {
   "initialized": true,
-  "source": "#include <Arduino.h>\n\n// Most ESP32 boards have the built-in LED on GPIO 2\nconst int LED_PIN = 2; \n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH); // Turn LED on\n  delay(1000);                 // Wait 1 second\n  digitalWrite(LED_PIN, LOW);  // Turn LED off\n  delay(1000);                 // Wait 1 second\n}\n",
+  "source": "#include <firmware.h>\n\n// Most ESP32 boards have the built-in LED on GPIO 2\nconst int LED_PIN = 2; \n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH); // Turn LED on\n  delay(1000);                 // Wait 1 second\n  digitalWrite(LED_PIN, LOW);  // Turn LED off\n  delay(1000);                 // Wait 1 second\n}\n",
   "boardId": "esp32dev",
   "platformId": "espressif32",
   "platformVersion": "8.0.0",
   "dependencies": [
-    "bblanchon/ArduinoJson@7.4.3",
+    "bblanchon/firmwareJson@7.4.3",
     "knolleary/PubSubClient@2.8.0",
     "adafruit/Adafruit Unified Sensor@1.1.15",
     "adafruit/Adafruit NeoPixel@1.15.6"

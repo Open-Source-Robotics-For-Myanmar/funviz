@@ -76,6 +76,50 @@
   border-bottom: 1px solid #303a3b;
 }
 
+.blockly-nav-content {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 7px;
+  min-height: 0;
+  padding: 10px 5px 7px;
+  color: #b9c4bd;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.blockly-nav-content p { margin: 0; }
+.blockly-nav-content small { color: #899590; font-size: 9px; line-height: 1.4; }
+
+.blockly-nav-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.blockly-nav-editor { display: flex; flex: 1 1 auto; min-height: 220px; overflow: hidden; }
+
+.blockly-nav-button {
+  width: 100%;
+  min-height: 35px;
+  padding: 0 10px;
+  border: 1px solid #3b4744;
+  border-radius: 3px;
+  background: #202728;
+  color: #d2ddd5;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  text-align: left;
+}
+
+.blockly-nav-button:hover:not(:disabled) { border-color: #748a4f; background: #283123; }
+.blockly-nav-button:disabled { cursor: default; opacity: 0.5; }
+.blockly-nav-button.run { border-color: #71894d; background: #344127; color: #d7f39a; font-weight: 700; }
+.blockly-nav-button.stop { border-color: #70403c; background: #342322; color: #f19a8c; }
+.blockly-nav-button.return { color: #c9ef74; }
+
+.nav-panel.blockly-mode .panel-tools { flex: 0 0 auto; margin-top: 4px; padding: 5px 0 0; border-top: 1px solid #303a3b; }
+
 .brand-mark {
   display: grid;
   width: 36px;
@@ -470,6 +514,18 @@
   color: #ecf2e9;
 }
 
+.tool-link.rl-coming-soon:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: #9aa5a0;
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.tool-link.rl-coming-soon:disabled:hover { border-color: transparent; background: transparent; color: #9aa5a0; }
+
+.tool-link.programming-link.active { border-color: #627444; background: #2b3424; color: #d7f39a; }
+
 .tool-link-icon {
   color: #c9ef74;
   font-family: "Courier New", monospace;
@@ -740,6 +796,9 @@
     border-right: 0;
     border-bottom: 1px solid #394344;
   }
+
+  .nav-panel.blockly-mode { height: 88vh; max-height: 88vh; overflow: hidden; }
+  .nav-panel.blockly-mode .blockly-nav-editor { min-height: 160px; }
 
   .panel-edge-handle {
     top: 8px;

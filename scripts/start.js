@@ -2,7 +2,10 @@ const { spawn } = require("child_process");
 
 const children = [
   spawn(process.execPath, ["scripts/data-server.js"], { stdio: "inherit", env: process.env }),
-  spawn(process.execPath, ["node_modules/react-scripts/scripts/start.js"], { stdio: "inherit", env: process.env }),
+  spawn(process.execPath, ["node_modules/react-scripts/scripts/start.js"], {
+    stdio: "inherit",
+    env: { ...process.env, HOST: process.env.HOST || "0.0.0.0" },
+  }),
 ];
 
 let shuttingDown = false;

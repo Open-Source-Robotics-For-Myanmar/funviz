@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import ROSLIB from "roslib";
 import { TopicsContext } from "../context/TopicsContext";
 import { TFContext } from "../context/TFContext";
+import RobotBlocksEditor from "../pages/RobotBlocksEditor";
 import "./NavPanel.css";
 
 const modes = ["Navigation", "Mapping", /* "Remapping" */];
@@ -29,7 +30,7 @@ const normalizeMessageType = (type) => {
   return parts.length === 2 ? `${parts[0]}/msg/${parts[1]}` : parts.join("/");
 };
 
-const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFrames, setShowTfFrames, panelWidth, panelOpen, onPanelToggle, onPanelResize }) => {
+const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFrames, setShowTfFrames, panelWidth, panelOpen, onPanelToggle, onPanelResize, blocklyMode, onBlocklyToggle, blocklyActionsRef, blocklyRunning, onBlocklyRunningChange }) => {
   const { topics, setTopics, setAvailableFrames } = useContext(TopicsContext);
   const { frameIds = [] } = useContext(TFContext);
   const [connectionState, setConnectionState] = useState("connecting");
@@ -128,7 +129,7 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
   };
 
   return (
-    <aside className={`nav-panel${panelOpen ? "" : " collapsed"}`} style={{ "--nav-panel-width": `${panelWidth}px` }} aria-label="Visualizer tools">
+    <aside className={`nav-panel${panelOpen ? "" : " collapsed"}${blocklyMode ? " blockly-mode" : ""}`} style={{ "--nav-panel-width": `${panelWidth}px` }} aria-label="Visualizer tools">
       <div
         className="panel-edge-handle"
         role="separator"
@@ -150,6 +151,38 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
           {panelOpen ? "‹" : "›"}
         </button>
       </div>
+      {blocklyMode ? (
+        <>
+          <div className="panel-brand">
+            <span className="brand-mark" aria-hidden="true">FV</span>
+            <div><strong>FUNVIZ</strong><span>BLOCKLY PROGRAMMING</span></div>
+          </div>
+          <div className="blockly-nav-content">
+            <div className="section-heading">
+              <span>PROGRAM</span>
+              <span className={`connection-indicator ${connectionState}`}><i aria-hidden="true" />{connectionState === "connected" ? "ONLINE" : connectionState.toUpperCase()}</span>
+            </div>
+            <small>Arrange actions in order. The robot waits for each action to finish.</small>
+            <div className="blockly-nav-controls">
+              <button className="blockly-nav-button run" type="button" disabled={blocklyRunning} onClick={() => blocklyActionsRef?.current?.runProgram()}>▶ Run</button>
+              <button className="blockly-nav-button stop" type="button" disabled={!blocklyRunning} onClick={() => blocklyActionsRef?.current?.stopProgram()}>■ Stop</button>
+              <button className="blockly-nav-button" type="button" disabled={blocklyRunning} onClick={() => blocklyActionsRef?.current?.clearWorkspace()}>Clear</button>
+              <button className="blockly-nav-button" type="button" onClick={() => blocklyActionsRef?.current?.refreshSavedPoints()}>Refresh points</button>
+            </div>
+          </div>
+          <div className="blockly-nav-editor">
+            <RobotBlocksEditor ref={blocklyActionsRef} onRunningChange={onBlocklyRunningChange} sidebarMode />
+          </div>
+          <div className="panel-tools">
+            <button className="tool-link programming-link active" type="button" aria-pressed="true" onClick={onBlocklyToggle}>
+              <img className="tool-icon" src={require("../icons/blocky.svg").default} alt="" aria-hidden="true" />
+              <span>Blockly Programming</span>
+              <span className="tool-link-arrow" aria-hidden="true">✓</span>
+            </button>
+          </div>
+        </>
+      ) : (
+      <>
       <div className="panel-brand">
         <span className="brand-mark" aria-hidden="true">FV</span>
         <div>
@@ -184,9 +217,19 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
       </div>
 
       <div className={`panel-tools${advancedOpen ? " advanced-open" : ""}`}>
+        <button className="tool-link rl-coming-soon" type="button" disabled title="Reinforcement Learning is coming soon">
+          <img className="tool-icon" src={require("../icons/AI.svg").default} alt="" aria-hidden="true" />
+          <span>Reinforcement Learning (coming soon)</span>
+          <span className="tool-link-arrow" aria-hidden="true">· · ·</span>
+        </button>
+        <button className="tool-link programming-link" type="button" aria-pressed={false} onClick={onBlocklyToggle}>
+          <img className="tool-icon" src={require("../icons/blocky.svg").default} alt="" aria-hidden="true" />
+          <span>Blockly Programming</span>
+          <span className="tool-link-arrow" aria-hidden="true">&#8594;</span>
+        </button>
         <Link className="tool-link programming-link" to="/programming">
           <img className="tool-icon monochrome-icon" src={require("../icons/programming.svg").default} alt="" aria-hidden="true" />
-          <span>Programming session</span>
+          <span>firmware session</span>
           <span className="tool-link-arrow" aria-hidden="true">&#8599;</span>
         </Link>
         <button
@@ -275,6 +318,8 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
         <span className="footer-label">COMMAND</span>
         <span>{feedback}</span>
       </div>
+      </>
+      )}
     </aside>
   );
 };

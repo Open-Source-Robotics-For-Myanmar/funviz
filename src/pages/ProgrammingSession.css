@@ -227,7 +227,7 @@
   font-size: 11px;
 }
 
-.arduino-project-options {
+.firmware-project-options {
   display: grid;
   gap: 12px;
   max-height: calc(100% - 120px);
@@ -238,22 +238,22 @@
   scrollbar-width: thin;
 }
 
-.arduino-option-group {
+.firmware-option-group {
   display: grid;
   min-width: 0;
   gap: 5px;
 }
 
-.arduino-option-group > label {
+.firmware-option-group > label {
   color: var(--editor-muted);
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
 
-.arduino-option-group input,
-.arduino-option-group select,
-.arduino-option-group textarea {
+.firmware-option-group input,
+.firmware-option-group select,
+.firmware-option-group textarea {
   width: 100%;
   min-width: 0;
   min-height: 31px;
@@ -268,33 +268,33 @@
   font-size: 10px;
 }
 
-.arduino-option-group textarea {
+.firmware-option-group textarea {
   resize: vertical;
   font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   line-height: 1.45;
 }
 
-.arduino-option-group small {
+.firmware-option-group small {
   color: var(--editor-muted);
   font-size: 8px;
   line-height: 1.4;
 }
 
-.arduino-dependencies-heading {
+.firmware-dependencies-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 4px;
 }
 
-.arduino-dependencies-heading label {
+.firmware-dependencies-heading label {
   color: var(--editor-muted);
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
 
-.arduino-dependencies-heading button {
+.firmware-dependencies-heading button {
   padding: 3px 4px;
   border: 1px solid #414c49;
   border-radius: 2px;
@@ -343,7 +343,7 @@
   color: #ffb4a8;
 }
 
-.arduino-actions {
+.firmware-actions {
   position: absolute;
   right: 12px;
   bottom: 20px;
@@ -356,7 +356,7 @@
   background: #1a2021;
 }
 
-.arduino-actions .editor-button {
+.firmware-actions .editor-button {
   min-width: 0;
   padding: 0 5px;
 }
@@ -637,24 +637,24 @@
     font-size: 9px;
   }
 
-  .arduino-project-options {
+  .firmware-project-options {
     padding-right: 2px;
     padding-left: 2px;
   }
 
-  .arduino-option-group input,
-  .arduino-option-group select,
-  .arduino-option-group textarea {
+  .firmware-option-group input,
+  .firmware-option-group select,
+  .firmware-option-group textarea {
     padding-right: 3px;
     padding-left: 3px;
     font-size: 8px;
   }
 
-  .arduino-option-group > label {
+  .firmware-option-group > label {
     font-size: 7px;
   }
 
-  .arduino-actions {
+  .firmware-actions {
     right: 6px;
     left: 6px;
   }
