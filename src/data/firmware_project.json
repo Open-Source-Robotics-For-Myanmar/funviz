@@ -1,0 +1,16 @@
+{
+  "initialized": true,
+  "source": "#include <firmware.h>\n\n// FunViz firmware C++ program\n\nvoid setup() {\n  pinMode(LED_BUILTIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_BUILTIN, HIGH);\n  delay(500);\n  digitalWrite(LED_BUILTIN, LOW);\n  delay(500);\n}\n",
+  "boardId": "esp32dev",
+  "platformId": "espressif32",
+  "platformVersion": "8.0.0",
+  "dependencies": [
+    "bblanchon/firmwareJson@7.4.3",
+    "knolleary/PubSubClient@2.8.0",
+    "adafruit/Adafruit Unified Sensor@1.1.15",
+    "adafruit/Adafruit NeoPixel@1.15.6"
+  ],
+  "transport": "usb",
+  "uploadTarget": "",
+  "boardSearch": "esp32"
+}

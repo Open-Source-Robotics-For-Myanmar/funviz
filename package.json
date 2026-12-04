@@ -24,6 +24,7 @@
     "start": "node scripts/start.js",
     "start:ui": "react-scripts start",
     "data:server": "node scripts/data-server.js",
+    "postinstall": "node scripts/patch-blockly-sourcemap.js",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"

@@ -2,6 +2,7 @@ import './App.css';
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import NavPanel from "./components/NavPanel";
+import Logo3D from "./components/Logo3D";
 import { RosContext } from "./context/RosContext";
 import VirtualJoystick from "./context/VirtualJoystick";
 import { LidarContext } from "./context/LidarContext";
@@ -1593,6 +1594,7 @@ function Visualizer() {
           </button>
           <div className="canvas-mount" ref={mountRef} />
         </div>
+        <Logo3D />
         {goalStatus && <div className="goal-feedback" role="status">{goalStatus}</div>}
         <NavPanel
           ros={ros}
