@@ -24,6 +24,57 @@ import cameraIconUrl from "./icons/camera.svg";
 import { loadJsonData, saveJsonData } from "./data/dataStore";
 
 const normalizeFrameId = (frameId) => (frameId || "").replace(/^\//, "");
+const rosImageToDataUrl = (message) => {
+  if (!message?.data || !message.width || !message.height) return "";
+  if (typeof message.data === "string" && message.data.startsWith("data:")) return message.data;
+
+  const encoding = (message.encoding || "rgb8").toLowerCase();
+  const channels = encoding === "rgba8" || encoding === "bgra8"
+    ? 4
+    : encoding === "mono8" || encoding === "8uc1"
+      ? 1
+      : 3;
+  const step = message.step || message.width * channels;
+  const binary = window.atob(message.data);
+  const canvas = document.createElement("canvas");
+  canvas.width = message.width;
+  canvas.height = message.height;
+  const context = canvas.getContext("2d");
+  if (!context) return "";
+
+  const imageData = context.createImageData(message.width, message.height);
+  const pixels = imageData.data;
+  for (let y = 0; y < message.height; y += 1) {
+    const rowStart = y * step;
+    for (let x = 0; x < message.width; x += 1) {
+      const source = rowStart + x * channels;
+      const target = (y * message.width + x) * 4;
+      if (channels === 1) {
+        const gray = binary.charCodeAt(source);
+        pixels[target] = gray;
+        pixels[target + 1] = gray;
+        pixels[target + 2] = gray;
+        pixels[target + 3] = 255;
+      } else {
+        const first = binary.charCodeAt(source);
+        const second = binary.charCodeAt(source + 1);
+        const third = binary.charCodeAt(source + 2);
+        if (encoding.startsWith("bgr")) {
+          pixels[target] = third;
+          pixels[target + 1] = second;
+          pixels[target + 2] = first;
+        } else {
+          pixels[target] = first;
+          pixels[target + 1] = second;
+          pixels[target + 2] = third;
+        }
+        pixels[target + 3] = channels === 4 ? binary.charCodeAt(source + 3) : 255;
+      }
+    }
+  }
+  context.putImageData(imageData, 0, 0);
+  return canvas.toDataURL("image/jpeg", 0.85);
+};
 const SAVED_POSITIONS_KEY = "funviz.savedPositions";
 const VIRTUAL_WALLS_KEY = "funviz.virtualWalls";
 const KEEPOUT_MASK_TOPIC = "/funviz/keepout_mask";
@@ -247,14 +298,16 @@ function Visualizer() {
     setCameraImage("");
     if (!cameraPreviewOpen || !ros?.isConnected || !topics.camera) return undefined;
 
-    const imageTopic = new ROSLIB.Topic({
-      ros,
-      name: topics.camera,
-      messageType: "sensor_msgs/msg/CompressedImage",
-      throttle_rate: 100,
-      queue_length: 1,
-    });
-    const handleCameraImage = (message) => {
+    // Accept either a raw image topic or its /compressed sibling, whichever the
+    // robot publishes. This keeps the camera working when the configured topic
+    // and the actual publisher disagree (e.g. /camera/image_raw vs /compressed).
+    const configuredTopic = topics.camera.replace(/\/+$/, "");
+    const rawTopicName = configuredTopic.replace(/\/compressed$/, "");
+    const compressedTopicName = /\/compressed$/.test(configuredTopic)
+      ? configuredTopic
+      : `${configuredTopic}/compressed`;
+
+    const handleCompressedImage = (message) => {
       if (!message?.data) return;
       if (message.data.startsWith?.("data:")) {
         setCameraImage(message.data);
@@ -264,9 +317,29 @@ function Visualizer() {
       const mimeType = format.includes("png") ? "image/png" : format.includes("webp") ? "image/webp" : "image/jpeg";
       setCameraImage(`data:${mimeType};base64,${message.data}`);
     };
+    const handleRawImage = (message) => {
+      const dataUrl = rosImageToDataUrl(message);
+      if (dataUrl) setCameraImage(dataUrl);
+    };
 
-    imageTopic.subscribe(handleCameraImage);
-    return () => imageTopic.unsubscribe(handleCameraImage);
+    const subscriptions = [
+      { name: rawTopicName, messageType: "sensor_msgs/msg/Image", handler: handleRawImage },
+      ...(compressedTopicName !== rawTopicName
+        ? [{ name: compressedTopicName, messageType: "sensor_msgs/msg/CompressedImage", handler: handleCompressedImage }]
+        : []),
+    ].map(({ name, messageType, handler }) => {
+      const topic = new ROSLIB.Topic({
+        ros,
+        name,
+        messageType,
+        throttle_rate: 100,
+        queue_length: 1,
+      });
+      topic.subscribe(handler);
+      return { topic, handler };
+    });
+
+    return () => subscriptions.forEach(({ topic, handler }) => topic.unsubscribe(handler));
   }, [cameraPreviewOpen, ros, topics.camera]);
 
   useEffect(() => {
@@ -1421,40 +1494,41 @@ function Visualizer() {
               <span className="header-kicker">LIVE SESSION</span>
               <h1>Robot Visualizer</h1>
             </div>
-            <div className="virtual-wall-tool-group">
-              <button type="button" className={`go-pose-button virtual-wall-button${virtualWallMode ? " active" : ""}`} aria-pressed={virtualWallMode} onClick={startVirtualWallDrawing}>
-                <img className="pose-tool-icon" src={wallIconUrl} alt="" aria-hidden="true" />
-                <span className="virtual-wall-button-label">{virtualWallMode ? "Finish Wall" : "Virtual Wall"}</span>
-              </button>
-              <button type="button" className="virtual-wall-menu-toggle" aria-label="Manage virtual walls" aria-expanded={virtualWallMenuOpen} onClick={() => setVirtualWallMenuOpen((open) => !open)}>▾</button>
-              {virtualWallMenuOpen && (
-                <div className="virtual-wall-popover">
-                  <div className="position-menu-heading">
-                    <strong>Virtual walls ({virtualWalls.length})</strong>
-                    <button type="button" aria-label="Close virtual wall menu" onClick={() => setVirtualWallMenuOpen(false)}>×</button>
-                  </div>
-                  <small>Drag on the map to add a hard Nav2 keepout zone.</small>
-                  {virtualWalls.length > 0 ? (
-                    <div className="virtual-wall-list">
-                      {virtualWalls.map((wall, index) => (
-                        <div className="virtual-wall-row" key={wall.id}>
-                          <span><i aria-hidden="true" />Wall {index + 1}</span>
-                          <button type="button" className="delete-position-button" aria-label={`Delete wall ${index + 1}`} title={`Delete wall ${index + 1}`} onClick={() => deleteVirtualWall(wall.id)}>
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 3v7m6-7v7" /></svg>
-                          </button>
-                        </div>
-                      ))}
-                      <button type="button" className="clear-positions-button" onClick={clearVirtualWalls}>Clear all virtual walls</button>
-                    </div>
-                  ) : <small>No virtual walls yet.</small>}
-                  <small className="virtual-wall-storage-note">Saved in <code>src/data/virtual_walls.json</code>.</small>
-                  <small className="virtual-wall-nav2-note">The current Nav2 launch must load KeepoutFilter. Stop it, then restart with:</small>
-                  <code className="virtual-wall-launch-command">TURTLEBOT3_MODEL=waffle ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=true params_file:=/home/zyme/ros_ws/funviz/src/funviz/nav2_virtual_walls.yaml</code>
-                </div>
-              )}
-            </div>
           </div>
           <div className="header-tools">
+            <div className="map-tool-row">
+              <div className="virtual-wall-tool-group">
+                <button type="button" className={`go-pose-button virtual-wall-button${virtualWallMode ? " active" : ""}`} aria-pressed={virtualWallMode} onClick={startVirtualWallDrawing}>
+                  <img className="pose-tool-icon" src={wallIconUrl} alt="" aria-hidden="true" />
+                  <span className="virtual-wall-button-label">{virtualWallMode ? "Finish Wall" : "Virtual Wall"}</span>
+                </button>
+                <button type="button" className="virtual-wall-menu-toggle" aria-label="Manage virtual walls" aria-expanded={virtualWallMenuOpen} onClick={() => setVirtualWallMenuOpen((open) => !open)}>▾</button>
+                {virtualWallMenuOpen && (
+                  <div className="virtual-wall-popover">
+                    <div className="position-menu-heading">
+                      <strong>Virtual walls ({virtualWalls.length})</strong>
+                      <button type="button" aria-label="Close virtual wall menu" onClick={() => setVirtualWallMenuOpen(false)}>×</button>
+                    </div>
+                    <small>Drag on the map to add a hard Nav2 keepout zone.</small>
+                    {virtualWalls.length > 0 ? (
+                      <div className="virtual-wall-list">
+                        {virtualWalls.map((wall, index) => (
+                          <div className="virtual-wall-row" key={wall.id}>
+                            <span><i aria-hidden="true" />Wall {index + 1}</span>
+                            <button type="button" className="delete-position-button" aria-label={`Delete wall ${index + 1}`} title={`Delete wall ${index + 1}`} onClick={() => deleteVirtualWall(wall.id)}>
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 3v7m6-7v7" /></svg>
+                            </button>
+                          </div>
+                        ))}
+                        <button type="button" className="clear-positions-button" onClick={clearVirtualWalls}>Clear all virtual walls</button>
+                      </div>
+                    ) : <small>No virtual walls yet.</small>}
+                    <small className="virtual-wall-storage-note">Saved in <code>src/data/virtual_walls.json</code>.</small>
+                    <small className="virtual-wall-nav2-note">The current Nav2 launch must load KeepoutFilter. Stop it, then restart with:</small>
+                    <code className="virtual-wall-launch-command">TURTLEBOT3_MODEL=waffle ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=true params_file:=/home/zyme/ros_ws/funviz/src/funviz/nav2_virtual_walls.yaml</code>
+                  </div>
+                )}
+              </div>
             <button type="button" className={`go-pose-button${initialPoseMode ? " active" : ""}`} aria-pressed={initialPoseMode} onClick={() => { setInitialPoseMode((active) => !active); setGoPoseMode(false); setPathMode(false); setVirtualWallMode(false); wallStartRef.current = null; setWallPreview(null); setGoalStatus("Drag on the map to set initial position and heading"); }}><img className="pose-tool-icon" src={initialPoseIconUrl} alt="" aria-hidden="true" />{initialPoseMode ? "Cancel start" : "Initial Pose"}</button>
             <div className="position-tool-group">
               <button type="button" className={`go-pose-button create-position-header-button${createWaypointMode ? " active" : ""}`} aria-pressed={createWaypointMode} aria-expanded={positionMenuOpen} onClick={() => {
@@ -1568,6 +1642,7 @@ function Visualizer() {
               <span className="go-pose-icon" aria-hidden="true">&#10148;</span>
               {goPoseMode ? "Cancel pose" : "Go Pose"}
             </button>
+            </div>
             <div className={`header-context ${rosConnected ? "connected" : "disconnected"}`}>
               <span className="context-dot" aria-hidden="true" />
               <span>{rosConnected ? "CONNECTED" : "DISCONNECTED"}</span>
@@ -1596,22 +1671,49 @@ function Visualizer() {
           onTouchEnd={handleTouchEnd}
           onContextMenu={(event) => event.preventDefault()}
         >
-          <button
-            type="button"
-            className={`camera-preview-toggle${cameraPreviewOpen ? " is-open" : ""}`}
-            aria-label={cameraPreviewOpen ? "Close camera preview" : "Open camera preview"}
-            aria-expanded={cameraPreviewOpen}
-            title={cameraPreviewOpen ? "Close camera preview" : `View camera (${topics.camera})`}
-            onMouseDown={(event) => event.stopPropagation()}
-            onTouchStart={(event) => event.stopPropagation()}
-            onClick={(event) => { event.stopPropagation(); setCameraPreviewOpen((open) => !open); }}
-          >
-            {cameraPreviewOpen && cameraImage ? (
-              <img className="camera-preview-image" src={cameraImage} alt="Robot camera view" />
-            ) : (
+          {cameraPreviewOpen ? (
+            <div
+              className="camera-preview-panel"
+              role="dialog"
+              aria-label="Camera preview"
+              onMouseDown={(event) => event.stopPropagation()}
+              onTouchStart={(event) => event.stopPropagation()}
+              onClick={(event) => event.stopPropagation()}
+            >
+              {cameraImage ? (
+                <img className="camera-preview-image" src={cameraImage} alt="Robot camera view" />
+              ) : (
+                <div className="camera-preview-placeholder">
+                  <img className="camera-preview-icon" src={cameraIconUrl} alt="" aria-hidden="true" />
+                  <span>Waiting for camera…</span>
+                </div>
+              )}
+              <div className="camera-preview-topbar">
+                <span className="camera-preview-title" title={topics.camera}>Camera</span>
+                <button
+                  type="button"
+                  className="camera-preview-close"
+                  aria-label="Close camera preview"
+                  onClick={() => setCameraPreviewOpen(false)}
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="camera-preview-toggle"
+              aria-label="Open camera preview"
+              aria-expanded={false}
+              title={`View camera (${topics.camera})`}
+              onMouseDown={(event) => event.stopPropagation()}
+              onTouchStart={(event) => event.stopPropagation()}
+              onClick={(event) => { event.stopPropagation(); setCameraPreviewOpen(true); }}
+            >
               <img className="camera-preview-icon" src={cameraIconUrl} alt="" aria-hidden="true" />
-            )}
-          </button>
+            </button>
+          )}
           <div className="canvas-mount" ref={mountRef} />
         </div>
         <Logo3D />
