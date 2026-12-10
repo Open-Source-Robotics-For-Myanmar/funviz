@@ -76,6 +76,7 @@ const VirtualJoystick = ({ ros, velocityTopic = "/cmd_vel" }) => {
   return (
     <div
       ref={joystickRef}
+      className="virtual-joystick"
       style={{
         position: "absolute",
         bottom: "40px",

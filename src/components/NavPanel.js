@@ -30,7 +30,7 @@ const normalizeMessageType = (type) => {
   return parts.length === 2 ? `${parts[0]}/msg/${parts[1]}` : parts.join("/");
 };
 
-const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFrames, setShowTfFrames, panelWidth, panelOpen, onPanelToggle, onPanelResize, blocklyMode, onBlocklyToggle, blocklyActionsRef, blocklyRunning, onBlocklyRunningChange }) => {
+const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFrames, setShowTfFrames, panelWidth, panelOpen, onPanelToggle, onPanelResize, blocklyMode, onBlocklyToggle, blocklyActionsRef, blocklyRunning, onBlocklyRunningChange, mobileOpen }) => {
   const { topics, setTopics, setAvailableFrames } = useContext(TopicsContext);
   const { frameIds = [] } = useContext(TFContext);
   const [connectionState, setConnectionState] = useState("connecting");
@@ -129,7 +129,7 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
   };
 
   return (
-    <aside className={`nav-panel${panelOpen ? "" : " collapsed"}${blocklyMode ? " blockly-mode" : ""}`} style={{ "--nav-panel-width": `${panelWidth}px` }} aria-label="Visualizer tools">
+    <aside className={`nav-panel${panelOpen ? "" : " collapsed"}${blocklyMode ? " blockly-mode" : ""}${mobileOpen ? " mobile-drawer-open" : ""}`} style={{ "--nav-panel-width": `${panelWidth}px` }} aria-label="Visualizer tools">
       <div
         className="panel-edge-handle"
         role="separator"

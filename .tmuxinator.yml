@@ -1,0 +1,27 @@
+# Start with:
+#   tmuxinator start -p ~/Desktop/cherry_thin/src/ct_uav_movement_tester/tmuxinator/03_x500_mono_cam_front_lidar2d_front_mono_cam_down_lidar2d_down.yml
+name: OSRFM
+root: ~/
+
+pre_window: export PS1=" \[$(tput sgr0)\]\[$(tput bold)\]\[\033[38;5;45m\]>>>\[$(tput sgr0)\] \[$(tput sgr0)\]"
+
+startup_window: Web UI
+
+windows:
+  - Web UI:
+      root: ~/
+      panes:
+       - clear; cd ~/dev_ws/src/funviz/; npm start
+  - ROS_Bridge:
+      root: ~/
+      panes:
+        - clear; ros2 launch rosbridge_server rosbridge_websocket_launch.xml
+  - TurtleBot3:
+      root: ~/
+      panes:
+        - clear; ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
+  - Nav2:
+      root: ~/
+      panes:
+        - clear; sleep 3; TURTLEBOT3_MODEL=waffle ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=true params_file:=/home/dell/dev_ws/src/funviz/nav2_virtual_walls.yaml
+        

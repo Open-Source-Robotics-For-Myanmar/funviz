@@ -658,3 +658,321 @@
 
   .logo-3d-overlay { bottom: 18px; left: 12px; width: 76px; height: 76px; }
 }
+
+/* ==========================================================================
+   Mobile app shell (<= 768px)
+   Keeps the desktop layout untouched; only applies to phone-sized viewports.
+   ========================================================================== */
+
+.mobile-appbar,
+.mobile-drawer-backdrop {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  #root {
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .visualizer-shell {
+    --mobile-bottom-bar-height: calc(66px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: var(--mobile-bottom-bar-height);
+    overflow: hidden;
+  }
+
+  /* ---------- Compact top AppBar ---------- */
+  .mobile-appbar {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px;
+    border-bottom: 1px solid rgba(202, 221, 207, 0.16);
+    background: rgba(21, 26, 27, 0.98);
+  }
+
+  .mobile-menu-button {
+    display: grid;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid #394344;
+    border-radius: 12px;
+    background: #202728;
+    color: #e8eee8;
+    cursor: pointer;
+    font: inherit;
+    font-size: 20px;
+    line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-menu-button:active {
+    background: #2b3424;
+    color: #d7f39a;
+  }
+
+  .mobile-appbar-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: #e8eee8;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-status-pill {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    white-space: nowrap;
+  }
+
+  .mobile-status-pill i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  .mobile-status-pill.connected {
+    border: 1px solid #526345;
+    background: #263420;
+    color: #c9ef74;
+  }
+
+  .mobile-status-pill.connected i {
+    background: #7bdc86;
+    box-shadow: 0 0 8px rgba(123, 220, 134, 0.5);
+  }
+
+  .mobile-status-pill.disconnected {
+    border: 1px solid #70403c;
+    background: #342322;
+    color: #f19a8c;
+  }
+
+  .mobile-status-pill.disconnected i {
+    background: #ed7467;
+    box-shadow: 0 0 8px rgba(237, 116, 103, 0.4);
+  }
+
+  /* ---------- Bottom Flutter-style tool bar ---------- */
+  .visualizer-header {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 5px;
+    width: 100%;
+    min-height: 0;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid rgba(202, 221, 207, 0.16);
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    background: rgba(21, 26, 27, 0.98);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .header-left,
+  .header-tools {
+    display: contents;
+  }
+
+  .header-title,
+  .header-context,
+  .header-coordinate {
+    display: none;
+  }
+
+  .visualizer-header .go-pose-button {
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    height: 100%;
+    padding: 5px 2px;
+    border-radius: 12px;
+    font-size: 9px;
+    line-height: 1.08;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .visualizer-header .pose-tool-icon {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+  }
+
+  .visualizer-header .go-pose-icon {
+    font-size: 15px;
+  }
+
+  .virtual-wall-tool-group {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .visualizer-header .virtual-wall-button {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  .visualizer-header .virtual-wall-button-label {
+    display: inline;
+  }
+
+  .virtual-wall-menu-toggle {
+    flex: 0 0 18px;
+    width: 18px;
+    margin-left: 0;
+    border-radius: 12px;
+  }
+
+  .position-tool-group {
+    display: flex;
+    min-width: 0;
+  }
+
+  .visualizer-header .create-position-header-button {
+    min-width: 0;
+  }
+
+  .path-tool-group {
+    width: auto;
+    min-width: 0;
+  }
+
+  .visualizer-header .path-tool-group > .go-pose-button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .visualizer-header .send-path-button,
+  .visualizer-header .stop-path-button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Popovers open upward above the fixed bar instead of off-screen below it. */
+  .virtual-wall-popover,
+  .position-menu-popover,
+  .path-options-popover {
+    position: fixed;
+    top: auto;
+    right: 12px;
+    bottom: calc(var(--mobile-bottom-bar-height) + 8px);
+    left: 12px;
+    z-index: 60;
+    width: auto;
+    max-height: calc(100dvh - 160px);
+    overflow: auto;
+  }
+
+  /* ---------- Map canvas fills the space between the bars ---------- */
+  .canvas-stage {
+    position: relative;
+    inset: auto;
+    flex: 1 1 auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+  }
+
+  .camera-preview-toggle,
+  .camera-preview-toggle.is-open {
+    position: absolute;
+    top: 8px;
+    right: auto;
+    left: 8px;
+    border-radius: 12px;
+  }
+
+  .camera-preview-toggle {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    background: rgba(21, 26, 27, 0.72);
+  }
+
+  .camera-preview-toggle.is-open {
+    width: min(70vw, 300px);
+    height: auto;
+    aspect-ratio: 4 / 3;
+    max-width: calc(100vw - 16px);
+    max-height: 36vh;
+  }
+
+  .camera-preview-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .goal-feedback {
+    position: fixed;
+    top: calc(62px + env(safe-area-inset-top, 0px));
+    right: 12px;
+    left: auto;
+    z-index: 35;
+    max-width: calc(100vw - 24px);
+  }
+
+  .logo-3d-overlay {
+    display: none;
+  }
+
+  /* ---------- Slide-over drawer look lives in NavPanel.css ---------- */
+
+  .mobile-drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    padding: 0;
+    border: 0;
+    background: rgba(4, 8, 8, 0.52);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---------- Joystick above the bottom bar ---------- */
+  .virtual-joystick {
+    position: fixed !important;
+    right: 16px !important;
+    bottom: 90px !important;
+    z-index: 35 !important;
+    width: 110px !important;
+    height: 110px !important;
+    touch-action: none;
+  }
+}

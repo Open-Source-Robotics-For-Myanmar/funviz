@@ -130,6 +130,7 @@ function Visualizer() {
   const [showTfFrames, setShowTfFrames] = useState(false);
   const [navPanelWidth, setNavPanelWidth] = useState(266);
   const [navPanelOpen, setNavPanelOpen] = useState(true);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [blocklyMode, setBlocklyMode] = useState(false);
   const [blocklyRunning, setBlocklyRunning] = useState(false);
   const blocklyActionsRef = useRef(null);
@@ -1395,6 +1396,25 @@ function Visualizer() {
           "--mobile-header-offset": navPanelOpen ? "126px" : "0px",
         }}
       >
+        <header className="mobile-appbar">
+          <button
+            type="button"
+            className="mobile-menu-button"
+            aria-label={mobileDrawerOpen ? "Close navigation drawer" : "Open navigation drawer"}
+            aria-expanded={mobileDrawerOpen}
+            onClick={() => {
+              setNavPanelOpen(true);
+              setMobileDrawerOpen((open) => !open);
+            }}
+          >
+            ☰
+          </button>
+          <div className="mobile-appbar-title">FunViz</div>
+          <span className={`mobile-status-pill ${rosConnected ? "connected" : "disconnected"}`}>
+            <i aria-hidden="true" />
+            {rosConnected ? "CONNECTED" : "DISCONNECTED"}
+          </span>
+        </header>
         <header className="visualizer-header">
           <div className="header-left">
             <div className="header-title">
@@ -1596,6 +1616,14 @@ function Visualizer() {
         </div>
         <Logo3D />
         {goalStatus && <div className="goal-feedback" role="status">{goalStatus}</div>}
+        {mobileDrawerOpen && (
+          <button
+            type="button"
+            className="mobile-drawer-backdrop"
+            aria-label="Close navigation drawer"
+            onClick={() => setMobileDrawerOpen(false)}
+          />
+        )}
         <NavPanel
           ros={ros}
           fixedFrame={fixedFrame}
@@ -1613,6 +1641,7 @@ function Visualizer() {
           blocklyActionsRef={blocklyActionsRef}
           blocklyRunning={blocklyRunning}
           onBlocklyRunningChange={setBlocklyRunning}
+          mobileOpen={mobileDrawerOpen}
         />
         <VirtualJoystick
           ros={ros}
