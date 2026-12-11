@@ -5,6 +5,8 @@
   display: flex;
   flex-direction: column;
   width: var(--nav-panel-width, 266px);
+  height: 100%;
+  overflow: hidden;
   padding: 18px 14px 14px;
   border-right: 1px solid #394344;
   background: #151a1b;
@@ -70,6 +72,7 @@
 .panel-brand {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 11px;
   min-height: 54px;
   padding: 0 5px 16px;
@@ -158,6 +161,7 @@
 }
 
 .panel-section {
+  flex-shrink: 0;
   padding-top: 25px;
 }
 
@@ -472,6 +476,7 @@
 
 .panel-footer {
   display: grid;
+  flex-shrink: 0;
   gap: 7px;
   padding: 13px 5px 4px;
   border-top: 1px solid #303a3b;
@@ -492,7 +497,10 @@
 }
 
 .panel-tools.advanced-open {
+  flex: 1 1 auto;
+  grid-template-rows: repeat(4, auto) minmax(0, 1fr);
   min-height: 0;
+  overflow: hidden;
 }
 
 .tool-link {
@@ -552,13 +560,17 @@
 .topic-editor {
   display: grid;
   min-height: 0;
-  max-height: 52vh;
+  max-height: none;
   gap: 9px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  align-content: start;
   padding: 12px 9px;
   border: 1px solid #303a3b;
   border-radius: 3px;
   background: #1b2122;
+  scrollbar-color: #748658 #202728;
+  scrollbar-width: thin;
 }
 
 .tf-panel-toggle {
@@ -638,15 +650,17 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 27px;
-  padding: 0 7px;
+  width: 100%;
+  height: 36px;
+  margin-bottom: 10px;
+  padding: 0 10px;
   border: 1px solid #394541;
-  border-radius: 2px;
+  border-radius: 8px;
   background: #202728;
   color: #c2cbc5;
   cursor: pointer;
   font: inherit;
-  font-size: 8px;
+  font-size: 9px;
   text-align: left;
 }
 
@@ -670,8 +684,8 @@
 
 .topic-list {
   display: grid;
-  min-height: 0;
-  max-height: 25vh;
+  min-height: 160px;
+  max-height: 240px;
   gap: 9px;
   overflow-x: hidden;
   overflow-y: auto;
@@ -717,9 +731,13 @@
 
 .topic-field {
   display: grid;
-  gap: 5px;
+  min-width: 0;
+  gap: 6px;
+  padding: 8px 10px;
   color: #c2cbc5;
-  font-size: 9px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
 }
 
 .topic-field small {
@@ -727,12 +745,15 @@
   margin-top: 2px;
   color: #7d8982;
   font-family: "Courier New", monospace;
-  font-size: 7px;
+  font-size: 9px;
+  overflow-wrap: anywhere;
 }
 
 .topic-field input,
 .topic-field select {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 29px;
   padding: 0 7px;
   border: 1px solid #3a4542;
@@ -741,7 +762,8 @@
   background: #151a1b;
   color: #dce8d7;
   font-family: "Courier New", monospace;
-  font-size: 10px;
+  font-size: 12px;
+  text-overflow: ellipsis;
 }
 
 .topic-field input:focus,
@@ -749,15 +771,28 @@
   border-color: #91ad59;
 }
 
+.topic-field small.topic-current-value {
+  color: #aab6ae;
+  font-size: 10px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
 .topic-apply {
-  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 38px;
+  margin-top: 10px;
   border: 1px solid #72884b;
-  border-radius: 2px;
+  border-radius: 8px;
   background: #344127;
   color: #d7f39a;
   cursor: pointer;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -893,11 +928,15 @@
 
   .topic-editor {
     grid-column: 1 / -1;
-    max-height: 36vh;
+    max-height: none;
+  }
+
+  .panel-tools.advanced-open {
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
 
   .topic-list {
-    max-height: 14vh;
+    max-height: 240px;
   }
 
   .panel-footer {
@@ -921,7 +960,7 @@
     height: 100dvh;
     max-height: none;
     overflow-x: hidden;
-    overflow-y: auto;
+    overflow-y: hidden;
     padding: calc(16px + env(safe-area-inset-top, 0px)) 12px calc(16px + env(safe-area-inset-bottom, 0px));
     border-right: 1px solid #394344;
     border-bottom: 0;

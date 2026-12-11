@@ -279,6 +279,7 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
                   <span>{label}<small>{type}</small></span>
                   <select
                     aria-label={`${label} topic`}
+                    title={topicDraft[key] || topics[key] || ""}
                     value={topicDraft[key] || ""}
                     onChange={(event) => setTopicDraft((current) => ({ ...current, [key]: event.target.value }))}
                   >
@@ -303,6 +304,9 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
                       );
                     })()}
                   </select>
+                  {(topicDraft[key] || topics[key] || "").length > 28 && (
+                    <small className="topic-current-value">{topicDraft[key] || topics[key]}</small>
+                  )}
                 </label>
               ))}
             </div>

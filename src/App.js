@@ -1641,7 +1641,7 @@ function Visualizer() {
                 }
               }}><img className="pose-tool-icon monochrome-icon" src={require("./icons/path.svg").default} alt="" aria-hidden="true" />{pathMode ? "Finish path" : "Draw Path"}</button>
               {pathOptionsOpen && (pathPoints.length >= 2 || activePathGoal) && (
-                <div className="path-options-popover">
+                <div className={`path-options-popover${activePathGoal ? " stop-path-panel" : ""}`}>
                   {!activePathGoal && (
                     <>
                       <label className="path-loop-field">

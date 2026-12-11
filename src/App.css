@@ -24,9 +24,8 @@
 }
 
 .visualizer-header {
-  position: absolute;
+  position: relative;
   z-index: 3;
-  inset: 0 0 auto 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -186,7 +185,7 @@
 .header-context {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   color: #b7c1bb;
   font-size: 11px;
   font-weight: 600;
@@ -1059,28 +1058,23 @@
    ========================================================================== */
 
 @media (min-width: 769px) {
-  .visualizer-header {
-    position: relative;
-    inset: auto;
-    justify-content: center;
-  }
-
   .header-context {
-    position: absolute;
-    right: 20px;
+    order: -1;
     display: flex;
     align-items: center;
     gap: 8px;
+    flex: 0 0 auto;
+    margin-left: var(--nav-panel-width, 0px);
   }
 
   .map-tool-row {
+    order: 0;
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
+    justify-content: flex-start;
+    gap: 8px;
     flex: 0 1 auto;
     min-width: 0;
-    max-width: calc(100% - var(--nav-panel-width, 0px) - 280px);
     margin: 0;
     padding: 5px 8px;
     overflow-x: auto;
@@ -1097,8 +1091,8 @@
   }
 
   .map-tool-row .go-pose-button {
-    height: 34px;
-    min-height: 34px;
+    height: 36px;
+    min-height: 36px;
     display: inline-flex;
     align-items: center;
     padding: 0 12px;
@@ -1108,8 +1102,12 @@
   }
 
   .map-tool-row .virtual-wall-menu-toggle {
-    height: 34px;
+    height: 36px;
     border-radius: 8px;
+  }
+
+  .virtual-wall-tool-group {
+    order: 1;
   }
 
   .virtual-wall-popover,
@@ -1124,5 +1122,33 @@
     max-height: 35vh;
     overflow-x: hidden;
     overflow-y: auto;
+  }
+
+  .path-options-popover.stop-path-panel {
+    top: calc(60px + 16px);
+    right: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    min-width: unset;
+    max-width: calc(100vw - 40px);
+    max-height: none;
+    padding: 8px;
+    overflow: visible;
+    border-radius: 12px;
+  }
+
+  .path-options-popover.stop-path-panel .stop-path-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-width: unset;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 8px;
+    font-weight: 600;
+    white-space: nowrap;
   }
 }
