@@ -30,8 +30,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 72px;
-  padding: 0 26px 0 calc(var(--nav-panel-width, 266px) + 26px);
+  height: 60px;
+  min-height: 60px;
+  padding: 0 20px;
   border-bottom: 1px solid rgba(202, 221, 207, 0.16);
   background: rgba(21, 26, 27, 0.94);
 }
@@ -165,8 +166,6 @@
   opacity: 0.7;
 }
 
-.header-kicker,
-.header-coordinate > span,
 .footer-label {
   display: block;
   color: var(--muted);
@@ -192,6 +191,18 @@
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.07em;
+}
+
+.header-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .header-tools {
@@ -530,11 +541,22 @@
   font-size: 14px;
 }
 
+.goal-feedback-layer {
+  position: absolute;
+  z-index: 60;
+  top: 60px;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+}
+
 .goal-feedback {
   position: absolute;
-  z-index: 3;
-  top: 84px;
-  right: 24px;
+  z-index: 60;
+  top: 16px;
+  left: 50%;
+  right: auto;
+  box-sizing: border-box;
   max-width: min(320px, calc(100vw - 32px));
   padding: 9px 12px;
   border: 1px solid #667a4a;
@@ -542,6 +564,8 @@
   background: rgba(21, 26, 27, 0.94);
   color: #d7f39a;
   font-size: 11px;
+  text-align: center;
+  transform: translateX(-50%);
 }
 
 .context-dot {
@@ -564,20 +588,6 @@
   width: 1px;
   height: 14px;
   background: var(--line);
-}
-
-.header-coordinate {
-  min-width: 86px;
-  padding-left: 18px;
-  border-left: 1px solid var(--line);
-}
-
-.header-coordinate strong {
-  display: block;
-  margin-top: 3px;
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 600;
 }
 
 .canvas-stage {
@@ -652,10 +662,6 @@
     gap: 7px;
     font-size: 9px;
   }
-
-  .header-coordinate {
-    display: none;
-  }
 }
 
 @media (max-width: 480px) {
@@ -712,19 +718,8 @@
     font-size: 8px;
   }
 
-  .header-coordinate {
-    display: block;
-    min-width: auto;
-    padding-left: 8px;
-  }
-
-  .header-coordinate strong {
-    font-size: 9px;
-  }
-
-  .goal-feedback {
-    top: 190px;
-    right: 10px;
+  .goal-feedback-layer {
+    top: 62px;
   }
 
   .logo-3d-overlay { bottom: 18px; left: 12px; width: 76px; height: 76px; }
@@ -859,6 +854,7 @@
     align-items: stretch;
     gap: 5px;
     width: 100%;
+    height: auto;
     min-height: 0;
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid rgba(202, 221, 207, 0.16);
@@ -875,8 +871,7 @@
   }
 
   .header-title,
-  .header-context,
-  .header-coordinate {
+  .header-context {
     display: none;
   }
 
@@ -1015,13 +1010,18 @@
     height: 24px;
   }
 
-  .goal-feedback {
+  .goal-feedback-layer {
     position: fixed;
-    top: calc(62px + env(safe-area-inset-top, 0px));
-    right: 12px;
-    left: auto;
-    z-index: 35;
+    top: calc(56px + env(safe-area-inset-top, 0px));
+    right: 0;
+    left: 0;
+    z-index: 60;
+  }
+
+  .goal-feedback {
+    top: 8px;
     max-width: calc(100vw - 24px);
+    white-space: normal;
   }
 
   .logo-3d-overlay {
@@ -1059,15 +1059,37 @@
    ========================================================================== */
 
 @media (min-width: 769px) {
-  .map-tool-row {
+  .visualizer-header {
+    position: relative;
+    inset: auto;
+    justify-content: center;
+  }
+
+  .header-context {
+    position: absolute;
+    right: 20px;
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  .map-tool-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     flex: 0 1 auto;
     min-width: 0;
+    max-width: calc(100% - var(--nav-panel-width, 0px) - 280px);
+    margin: 0;
+    padding: 5px 8px;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    background: #1e2429;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
   }
 
   .map-tool-row::-webkit-scrollbar {
@@ -1075,8 +1097,10 @@
   }
 
   .map-tool-row .go-pose-button {
-    height: 36px;
-    min-height: 36px;
+    height: 34px;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
     padding: 0 12px;
     border-radius: 8px;
     font-size: 13px;
@@ -1084,7 +1108,7 @@
   }
 
   .map-tool-row .virtual-wall-menu-toggle {
-    height: 36px;
+    height: 34px;
     border-radius: 8px;
   }
 

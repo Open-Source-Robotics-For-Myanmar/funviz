@@ -222,6 +222,7 @@ function Visualizer() {
   const [wallPreview, setWallPreview] = useState(null);
   const [pendingSavedPosition, setPendingSavedPosition] = useState(null);
   const [positionMenuOpen, setPositionMenuOpen] = useState(false);
+  const [pathOptionsOpen, setPathOptionsOpen] = useState(false);
   const [newPositionName, setNewPositionName] = useState("");
   const [savedPositions, setSavedPositions] = useState(() => {
     try {
@@ -341,6 +342,19 @@ function Visualizer() {
 
     return () => subscriptions.forEach(({ topic, handler }) => topic.unsubscribe(handler));
   }, [cameraPreviewOpen, ros, topics.camera]);
+
+  useEffect(() => {
+    if (pathPoints.length >= 2 || activePathGoal) setPathOptionsOpen(true);
+  }, [pathPoints, activePathGoal]);
+
+  const closeToolPanels = (keep) => {
+    if (keep !== "walls") setVirtualWallMenuOpen(false);
+    if (keep !== "positions") {
+      setPositionMenuOpen(false);
+      if (createWaypointMode) setCreateWaypointMode(false);
+    }
+    if (keep !== "path") setPathOptionsOpen(false);
+  };
 
   useEffect(() => {
     if (!jsonStoreReady) return;
@@ -549,7 +563,11 @@ function Visualizer() {
   }, [activePathGoal, odomData, submittedPath]);
 
   const handleCreatePoint = () => {
+    closeToolPanels("positions");
     setPositionMenuOpen(true);
+    setVirtualWallMode(false);
+    wallStartRef.current = null;
+    setWallPreview(null);
     if (createWaypointMode) {
       setCreateWaypointMode(false);
       setGoalStatus("Point creation cancelled");
@@ -1096,6 +1114,7 @@ function Visualizer() {
   };
 
   const startVirtualWallDrawing = () => {
+    closeToolPanels();
     if (normalizeFrameId(actionFrame) !== "map") {
       setGoalStatus("Set the RMW fixed frame to map before drawing a Nav2 virtual wall");
       setVirtualWallMode(false);
@@ -1489,20 +1508,17 @@ function Visualizer() {
           </span>
         </header>
         <header className="visualizer-header">
-          <div className="header-left">
-            <div className="header-title">
-              <span className="header-kicker">LIVE SESSION</span>
-              <h1>Robot Visualizer</h1>
-            </div>
-          </div>
-          <div className="header-tools">
-            <div className="map-tool-row">
+          <div className="map-tool-row">
               <div className="virtual-wall-tool-group">
                 <button type="button" className={`go-pose-button virtual-wall-button${virtualWallMode ? " active" : ""}`} aria-pressed={virtualWallMode} onClick={startVirtualWallDrawing}>
                   <img className="pose-tool-icon" src={wallIconUrl} alt="" aria-hidden="true" />
                   <span className="virtual-wall-button-label">{virtualWallMode ? "Finish Wall" : "Virtual Wall"}</span>
                 </button>
-                <button type="button" className="virtual-wall-menu-toggle" aria-label="Manage virtual walls" aria-expanded={virtualWallMenuOpen} onClick={() => setVirtualWallMenuOpen((open) => !open)}>▾</button>
+                <button type="button" className="virtual-wall-menu-toggle" aria-label="Manage virtual walls" aria-expanded={virtualWallMenuOpen} onClick={() => {
+                  const open = !virtualWallMenuOpen;
+                  setVirtualWallMenuOpen(open);
+                  if (open) closeToolPanels("walls");
+                }}>▾</button>
                 {virtualWallMenuOpen && (
                   <div className="virtual-wall-popover">
                     <div className="position-menu-heading">
@@ -1529,14 +1545,28 @@ function Visualizer() {
                   </div>
                 )}
               </div>
-            <button type="button" className={`go-pose-button${initialPoseMode ? " active" : ""}`} aria-pressed={initialPoseMode} onClick={() => { setInitialPoseMode((active) => !active); setGoPoseMode(false); setPathMode(false); setVirtualWallMode(false); wallStartRef.current = null; setWallPreview(null); setGoalStatus("Drag on the map to set initial position and heading"); }}><img className="pose-tool-icon" src={initialPoseIconUrl} alt="" aria-hidden="true" />{initialPoseMode ? "Cancel start" : "Initial Pose"}</button>
+            <button type="button" className={`go-pose-button${initialPoseMode ? " active" : ""}`} aria-pressed={initialPoseMode} onClick={() => {
+              closeToolPanels();
+              setCreateWaypointMode(false);
+              setInitialPoseMode((active) => !active);
+              setGoPoseMode(false);
+              setPathMode(false);
+              setVirtualWallMode(false);
+              wallStartRef.current = null;
+              setWallPreview(null);
+              setGoalStatus("Drag on the map to set initial position and heading");
+            }}><img className="pose-tool-icon" src={initialPoseIconUrl} alt="" aria-hidden="true" />{initialPoseMode ? "Cancel start" : "Initial Pose"}</button>
             <div className="position-tool-group">
               <button type="button" className={`go-pose-button create-position-header-button${createWaypointMode ? " active" : ""}`} aria-pressed={createWaypointMode} aria-expanded={positionMenuOpen} onClick={() => {
+                const open = !positionMenuOpen;
+                closeToolPanels("positions");
+                setPositionMenuOpen(open);
                 setVirtualWallMode(false);
+                setInitialPoseMode(false);
+                setGoPoseMode(false);
+                setPathMode(false);
                 wallStartRef.current = null;
                 setWallPreview(null);
-                const open = !positionMenuOpen;
-                setPositionMenuOpen(open);
                 if (!open && createWaypointMode) {
                   setCreateWaypointMode(false);
                   setGoalStatus("Point creation cancelled");
@@ -1592,8 +1622,25 @@ function Visualizer() {
               )}
             </div>
             <div className="path-tool-group">
-              <button type="button" className={`go-pose-button${pathMode ? " active" : ""}`} aria-pressed={pathMode} onClick={() => { setVirtualWallMode(false); wallStartRef.current = null; setWallPreview(null); if (pathMode) { setPathMode(false); setGoalStatus("Path drawing finished"); } else { setSubmittedPath(null); setPathPoints([]); setPathMode(true); setGoPoseMode(false); setInitialPoseMode(false); setGoalStatus("Click map locations to add path waypoints"); } }}><img className="pose-tool-icon monochrome-icon" src={require("./icons/path.svg").default} alt="" aria-hidden="true" />{pathMode ? "Finish path" : "Draw Path"}</button>
-              {(pathPoints.length >= 2 || activePathGoal) && (
+              <button type="button" className={`go-pose-button${pathMode ? " active" : ""}`} aria-pressed={pathMode} onClick={() => {
+                closeToolPanels("path");
+                setVirtualWallMode(false);
+                setCreateWaypointMode(false);
+                wallStartRef.current = null;
+                setWallPreview(null);
+                setGoPoseMode(false);
+                setInitialPoseMode(false);
+                if (pathMode) {
+                  setPathMode(false);
+                  setGoalStatus("Path drawing finished");
+                } else {
+                  setSubmittedPath(null);
+                  setPathPoints([]);
+                  setPathMode(true);
+                  setGoalStatus("Click map locations to add path waypoints");
+                }
+              }}><img className="pose-tool-icon monochrome-icon" src={require("./icons/path.svg").default} alt="" aria-hidden="true" />{pathMode ? "Finish path" : "Draw Path"}</button>
+              {pathOptionsOpen && (pathPoints.length >= 2 || activePathGoal) && (
                 <div className="path-options-popover">
                   {!activePathGoal && (
                     <>
@@ -1626,6 +1673,8 @@ function Visualizer() {
               className={`go-pose-button${goPoseMode ? " active" : ""}`}
               aria-pressed={goPoseMode}
               onClick={() => {
+                closeToolPanels();
+                setCreateWaypointMode(false);
                 setInitialPoseMode(false);
                 setPathMode(false);
                 setVirtualWallMode(false);
@@ -1644,16 +1693,14 @@ function Visualizer() {
             </button>
             </div>
             <div className={`header-context ${rosConnected ? "connected" : "disconnected"}`}>
-              <span className="context-dot" aria-hidden="true" />
-              <span>{rosConnected ? "CONNECTED" : "DISCONNECTED"}</span>
-              <span className="context-divider" />
-              <span>{mapData ? "MAP RECEIVING" : "WAITING FOR MAP"}</span>
+              <span className="header-badge">
+                <span className="context-dot" aria-hidden="true" />
+                <span>{rosConnected ? "CONNECTED" : "DISCONNECTED"}</span>
+              </span>
+              <span className="header-badge">
+                <span>{mapData ? "MAP RECEIVING" : "WAITING FOR MAP"}</span>
+              </span>
             </div>
-            <div className="header-coordinate">
-              <span>VIEW</span>
-              <strong>{actionFrame.toUpperCase()} / XY TOP</strong>
-            </div>
-          </div>
         </header>
         <div
           className={`canvas-stage${goPoseMode || initialPoseMode || pathMode || createWaypointMode || virtualWallMode ? " pose-mode" : ""}`}
@@ -1717,7 +1764,11 @@ function Visualizer() {
           <div className="canvas-mount" ref={mountRef} />
         </div>
         <Logo3D />
-        {goalStatus && <div className="goal-feedback" role="status">{goalStatus}</div>}
+        {goalStatus && (
+          <div className="goal-feedback-layer">
+            <div className="goal-feedback" role="status">{goalStatus}</div>
+          </div>
+        )}
         {mobileDrawerOpen && (
           <button
             type="button"
