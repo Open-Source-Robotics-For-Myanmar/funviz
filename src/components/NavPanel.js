@@ -156,6 +156,7 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
           <div className="panel-brand">
             <img className="brand-mark brand-logo" src="/logo192.png" alt="" aria-hidden="true" />
             <div><strong>FUNVIZ</strong><span>BLOCKLY PROGRAMMING</span></div>
+            <button className="blockly-nav-close" type="button" aria-label="Exit Blockly Programming" title="Back to tools" onClick={onBlocklyToggle}>←</button>
           </div>
           <div className="blockly-nav-content">
             <div className="section-heading">
@@ -172,13 +173,6 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
           </div>
           <div className="blockly-nav-editor">
             <RobotBlocksEditor ref={blocklyActionsRef} onRunningChange={onBlocklyRunningChange} sidebarMode />
-          </div>
-          <div className="panel-tools">
-            <button className="tool-link programming-link active" type="button" aria-pressed="true" onClick={onBlocklyToggle}>
-              <img className="tool-icon" src={require("../icons/blocky.svg").default} alt="" aria-hidden="true" />
-              <span>Blockly Programming</span>
-              <span className="tool-link-arrow" aria-hidden="true">✓</span>
-            </button>
           </div>
         </>
       ) : (

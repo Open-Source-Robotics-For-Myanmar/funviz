@@ -79,6 +79,31 @@
   border-bottom: 1px solid #303a3b;
 }
 
+.blockly-nav-close {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #33404a;
+  border-radius: 8px;
+  background: #1a2127;
+  color: #94a3b8;
+  cursor: pointer;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.blockly-nav-close:hover,
+.blockly-nav-close:focus-visible {
+  border-color: #526273;
+  background: #242e38;
+  color: #e2e8f0;
+}
+
 .blockly-nav-content {
   display: grid;
   flex: 0 0 auto;
@@ -120,8 +145,6 @@
 .blockly-nav-button.run { border-color: #71894d; background: #344127; color: #d7f39a; font-weight: 700; }
 .blockly-nav-button.stop { border-color: #70403c; background: #342322; color: #f19a8c; }
 .blockly-nav-button.return { color: #c9ef74; }
-
-.nav-panel.blockly-mode .panel-tools { flex: 0 0 auto; margin-top: 4px; padding: 5px 0 0; border-top: 1px solid #303a3b; }
 
 .brand-mark {
   display: grid;
