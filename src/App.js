@@ -1762,7 +1762,6 @@ function Visualizer() {
                 <img className="camera-preview-image" src={cameraImage} alt="Robot camera view" />
               ) : (
                 <div className="camera-preview-placeholder">
-                  <img className="camera-preview-icon" src={cameraIconUrl} alt="" aria-hidden="true" />
                   <span>Waiting for camera…</span>
                 </div>
               )}

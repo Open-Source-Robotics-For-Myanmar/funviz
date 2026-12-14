@@ -73,17 +73,19 @@
 .camera-preview-panel {
   position: absolute;
   z-index: 45;
-  top: 84px;
-  right: 24px;
+  top: 72px;
+  left: calc(var(--nav-panel-width, 266px) + 12px);
+  right: auto;
   display: block;
-  width: 320px;
-  max-width: calc(100% - 48px);
+  width: 280px;
+  max-width: calc(100% - var(--nav-panel-width, 0px) - 24px);
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border: 1px solid #46534b;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
-  background: rgba(21, 26, 27, 0.96);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  background: #14181d;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  transition: left 0.25s ease;
 }
 
 .camera-preview-topbar {
@@ -91,17 +93,19 @@
   z-index: 2;
   inset: 0 0 auto 0;
   display: flex;
+  height: 32px;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 8px 14px;
-  background: linear-gradient(rgba(10, 14, 14, 0.82), rgba(10, 14, 14, 0));
+  padding: 0 8px 0 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: #1a1f26;
   pointer-events: none;
 }
 
 .camera-preview-title {
   overflow: hidden;
-  color: #e8eee8;
+  color: #cbd5e1;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -112,25 +116,27 @@
 
 .camera-preview-close {
   display: grid;
-  flex: 0 0 26px;
-  width: 26px;
-  height: 26px;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
   place-items: center;
-  padding: 0;
-  border: 1px solid rgba(232, 238, 232, 0.35);
-  border-radius: 50%;
-  background: rgba(10, 14, 14, 0.72);
-  color: #e8eee8;
+  padding: 0 0 1px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  background: rgba(148, 163, 184, 0.08);
+  color: #cbd5e1;
   cursor: pointer;
   font: inherit;
-  font-size: 18px;
+  font-size: 15px;
   line-height: 1;
   pointer-events: auto;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 .camera-preview-close:hover {
   background: #b4433a;
   border-color: #d06a60;
+  color: #fff;
 }
 
 .camera-preview-icon {
@@ -144,6 +150,7 @@
   display: block;
   width: 100%;
   height: 100%;
+  background: #0b0e11;
   object-fit: cover;
 }
 
@@ -153,16 +160,11 @@
   height: 100%;
   place-items: center;
   align-content: center;
-  gap: 8px;
-  padding: 30px 14px 12px;
+  padding: 32px 12px 10px;
   box-sizing: border-box;
-  color: var(--muted);
+  color: #94a3b8;
   font-size: 10px;
   text-align: center;
-}
-
-.camera-preview-placeholder .camera-preview-icon {
-  opacity: 0.7;
 }
 
 .footer-label {
@@ -993,12 +995,12 @@
   .camera-preview-panel {
     position: absolute;
     z-index: 45;
-    top: 64px;
-    right: 12px;
-    left: auto;
+    top: 10px;
+    right: auto;
+    left: 10px;
     display: block;
-    width: 220px;
-    max-width: calc(100vw - 24px);
+    width: 200px;
+    max-width: calc(100vw - 20px);
     aspect-ratio: 16 / 9;
     overflow: hidden;
     border-radius: 12px;
