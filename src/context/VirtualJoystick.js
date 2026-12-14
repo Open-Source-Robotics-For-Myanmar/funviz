@@ -76,12 +76,15 @@ const VirtualJoystick = ({ ros, velocityTopic = "/cmd_vel" }) => {
   return (
     <div
       ref={joystickRef}
+      className="virtual-joystick"
       style={{
         position: "absolute",
         bottom: "40px",
         right: "40px",
         width: "100px",
         height: "100px",
+        touchAction: "none",
+        userSelect: "none",
       }}
     ></div>
   );

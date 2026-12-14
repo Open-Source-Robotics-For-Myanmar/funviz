@@ -8,111 +8,184 @@
   width: 100%;
   max-width: 100%;
   flex-direction: column;
+  gap: 8px;
   overflow: hidden;
-  background: #f7f8fa;
-  color: #303746;
+  background: transparent;
+  color: #cbd5e1;
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
 .sidebar-blockly-editor { height: 100%; min-height: 0; }
-.sidebar-blockly-editor .blockly-editor-hint { display: none; }
 .sidebar-blockly-editor .blockly-workspace-wrap { min-height: 240px; }
-.sidebar-blockly-editor .blockly-output { min-height: 48px; padding: 6px 8px; gap: 8px; }
-.sidebar-blockly-editor .blockly-output-log { font-size: 8px; }
-
-.blockly-editor-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 50px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 13px;
-  border-bottom: 1px solid #dce1e8;
-  background: #fff;
-}
-
-.blockly-editor-heading { display: flex; min-width: 0; align-items: center; gap: 14px; }
-.blockly-editor-heading strong { color: #303746; font-size: 12px; }
-.blockly-editor-heading span { display: flex; align-items: center; gap: 6px; color: #77808d; font-size: 9px; }
-.blockly-editor-heading i { width: 7px; height: 7px; border-radius: 50%; background: #e15d5d; }
-.blockly-editor-heading i.connected { background: #35ad63; }
-.blockly-editor-actions { display: flex; min-width: 0; align-items: center; justify-content: flex-end; gap: 6px; }
-
-.blockly-editor-actions button {
-  min-height: 30px;
-  padding: 0 10px;
-  border: 1px solid #d1d7e0;
-  border-radius: 5px;
-  background: #fff;
-  color: #4e5664;
-  cursor: pointer;
-  font: inherit;
-  font-size: 10px;
-}
-
-.blockly-editor-actions button.run { border-color: #399d55; background: #42b75d; color: #fff; font-weight: 700; }
-.blockly-editor-actions button.stop { border-color: #d64b4b; background: #e55353; color: #fff; font-weight: 700; }
-.blockly-editor-actions button:disabled { cursor: default; opacity: 0.45; }
-
-.blockly-editor-hint {
-  box-sizing: border-box;
-  padding: 8px 13px;
-  border-bottom: 1px solid #e5e8ed;
-  background: #fff;
-  color: #75808e;
-  font-size: 10px;
-}
-
-.blockly-editor-hint b { color: #465162; font-weight: 600; }
-.blockly-editor-hint span { padding: 0 5px; color: #9ba5b2; }
 
 .blockly-workspace-wrap {
   position: relative;
+  display: block;
   min-width: 0;
   min-height: 160px;
-  flex: 1;
+  flex: 1 1 auto;
+  box-sizing: border-box;
   overflow: hidden;
-  background: #f7f8fa;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: #14181d;
 }
 
-.blockly-workspace-wrap .blocklySvg { border: 0; }
-.blockly-workspace-wrap .blocklyToolboxDiv { background: #fff; border-right: 1px solid #dce1e8; }
-.blockly-workspace-wrap .blocklyTreeRow { height: 38px; line-height: 38px; margin-bottom: 3px; border-radius: 5px; }
-.blockly-workspace-wrap .blocklyTreeLabel { color: #3f4652; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11px; }
-.blockly-workspace-wrap .blocklyTreeSelected { background-color: #eaf2ff !important; }
-.blockly-workspace-wrap .blocklyTreeSelected .blocklyTreeLabel { color: #285fae; }
-.blockly-workspace-wrap .blocklyFlyout { fill: #fff; fill-opacity: 0.98; }
-.blockly-workspace-wrap .blocklyFlyoutBackground { fill: #fff; fill-opacity: 0.98; }
+.blockly-workspace-wrap .blocklySvg {
+  border: 0;
+  background-color: #14181d !important;
+}
+
+.blockly-workspace-wrap > .injectionDiv {
+  width: 100%;
+  height: 100%;
+}
+
+.blockly-workspace-wrap .blocklyToolboxDiv {
+  padding: 4px 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  background: #1a1f26 !important;
+  color: #cbd5e1;
+  scrollbar-color: #334155 transparent;
+  scrollbar-width: thin;
+}
+
+.blockly-workspace-wrap .blocklyTreeRow {
+  box-sizing: border-box;
+  height: 36px;
+  margin-bottom: 5px;
+  padding-right: 10px;
+  border-left-width: 4px !important;
+  border-radius: 8px;
+  background-color: rgba(148, 163, 184, 0.06);
+  line-height: 36px;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.blockly-workspace-wrap .blocklyTreeRow:not(.blocklyTreeSelected):hover {
+  background-color: rgba(148, 163, 184, 0.13);
+}
+
+.blockly-workspace-wrap .blocklyTreeSelected {
+  background-color: #263244 !important;
+}
+
+.blockly-workspace-wrap .blocklyTreeLabel {
+  padding: 0 3px;
+  color: #cbd5e1;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.blockly-workspace-wrap .blocklyTreeSelected .blocklyTreeLabel { color: #f1f5f9; }
+.blockly-workspace-wrap .blocklyTreeIcon { display: none !important; }
+
+.blockly-workspace-wrap .blocklyFlyoutBackground {
+  fill: #1a1f26;
+  fill-opacity: 0.98;
+}
+
 .blockly-workspace-wrap .blocklyMainBackground { stroke: none; }
-.blockly-workspace-wrap .blocklyScrollbarHandle { fill: #aeb7c4; }
+.blockly-workspace-wrap .blocklyScrollbarHandle { fill: #475569; }
+.blockly-workspace-wrap .blocklyScrollbarHandle:hover { fill: #64748b; }
 .blockly-workspace-wrap .blocklyText { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+
+/* Keep Blockly's sprite-sheet icons at their native size. */
+.blocklySvg image,
+.blocklyWidgetDiv image,
+.blocklyTrash image,
+.blocklyZoom image {
+  max-width: none !important;
+  max-height: none !important;
+  width: auto;
+  height: auto;
+}
+
+/* The control sprites are drawn for a light canvas; lift them for dark slate. */
+.blockly-workspace-wrap .blocklyZoom image,
+.blockly-workspace-wrap .blocklyTrash image {
+  filter: invert(1) brightness(1.25);
+}
+
+/* Pin the zoom stack to the canvas top-right and space the icons apart. */
+.blockly-workspace-wrap .funviz-blockly-zoom-controls {
+  transform: translate(calc(100% - 52px), 12px) !important;
+  transform-box: view-box;
+}
+
+.funviz-blockly-zoom-controls .blocklyZoomOut {
+  transform: translateY(0) !important;
+}
+
+.funviz-blockly-zoom-controls .blocklyZoomIn {
+  transform: translateY(52px) !important;
+}
+
+.funviz-blockly-zoom-controls .blocklyZoomReset {
+  transform: translateY(104px) !important;
+}
+
+/* Scale the trash images, not their positioned group, so the icon stays
+   anchored to the bottom-right. The origin is the visible trash icon's
+   bottom-right within Blockly's 96x124 sprite sheet. */
+.blockly-workspace-wrap .blocklyTrash > image {
+  transform-box: fill-box;
+  transform-origin: 47px 92px;
+  scale: 0.65;
+}
 
 .blockly-output {
   display: flex;
-  min-height: 54px;
+  flex: 0 0 auto;
+  max-height: 90px;
   align-items: flex-start;
-  gap: 14px;
+  gap: 10px;
   overflow: hidden;
-  padding: 8px 12px;
-  border-top: 1px solid #dce1e8;
-  background: #fff;
-  color: #75808e;
-  font-size: 9px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  background: #111418;
+  color: #94a3b8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-.blockly-output strong { flex: 0 0 auto; color: #485260; font-size: 8px; letter-spacing: 0.08em; }
-.blockly-output-log { display: flex; min-width: 0; flex-direction: column; gap: 3px; overflow: hidden; }
-.blockly-output-log span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blockly-output strong {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #64748b;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.blockly-output-log {
+  display: flex;
+  min-width: 0;
+  max-height: 68px;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-color: #334155 transparent;
+  scrollbar-width: thin;
+}
+
+.blockly-output-log span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.blockly-output-log::-webkit-scrollbar { width: 6px; }
+.blockly-output-log::-webkit-scrollbar-track { background: transparent; }
+.blockly-output-log::-webkit-scrollbar-thumb { border-radius: 999px; background: #334155; }
 
 .programming-workspace > * { min-width: 0; }
 
 @media (max-width: 600px) {
-  .blockly-editor-toolbar { grid-template-columns: minmax(0, 1fr); gap: 7px; padding: 7px 9px; }
-  .blockly-editor-heading { width: 100%; justify-content: space-between; }
-  .blockly-editor-actions { width: 100%; justify-content: flex-start; }
-  .blockly-editor-actions button { min-height: 28px; padding: 0 7px; font-size: 9px; }
-  .blockly-editor-hint { padding: 7px 9px; font-size: 9px; }
+  .blockly-output { gap: 8px; padding: 8px 10px; }
+  .blockly-output-log { max-height: 62px; }
 }

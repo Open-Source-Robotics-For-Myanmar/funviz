@@ -1,5 +1,5 @@
 // src/components/NavPanel.js
-import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ROSLIB from "roslib";
 import { TopicsContext } from "../context/TopicsContext";
@@ -30,7 +30,7 @@ const normalizeMessageType = (type) => {
   return parts.length === 2 ? `${parts[0]}/msg/${parts[1]}` : parts.join("/");
 };
 
-const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFrames, setShowTfFrames, panelWidth, panelOpen, onPanelToggle, onPanelResize, blocklyMode, onBlocklyToggle, blocklyActionsRef, blocklyRunning, onBlocklyRunningChange }) => {
+const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFrames, setShowTfFrames, panelWidth, panelOpen, onPanelToggle, onPanelResize, blocklyMode, onBlocklyToggle, blocklyActionsRef, blocklyRunning, onBlocklyRunningChange, mobileOpen, isMobileViewport = false }) => {
   const { topics, setTopics, setAvailableFrames } = useContext(TopicsContext);
   const { frameIds = [] } = useContext(TFContext);
   const [connectionState, setConnectionState] = useState("connecting");
@@ -41,6 +41,46 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
   const [availableTopics, setAvailableTopics] = useState([]);
   const [topicDiscoveryState, setTopicDiscoveryState] = useState("idle");
   const [resizingPanel, setResizingPanel] = useState(false);
+  const handleDragRef = useRef(null);
+  const suppressHandleToggleRef = useRef(false);
+  const handleExpanded = isMobileViewport ? mobileOpen : panelOpen;
+
+  const startHandleDrag = (event) => {
+    suppressHandleToggleRef.current = false;
+    if (isMobileViewport || !panelOpen || event.button > 0) return;
+    handleDragRef.current = { startX: event.clientX, startWidth: panelWidth, moved: false };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    setResizingPanel(true);
+  };
+
+  const moveHandleDrag = (event) => {
+    const drag = handleDragRef.current;
+    if (!drag) return;
+    const delta = event.clientX - drag.startX;
+    if (Math.abs(delta) > 3) drag.moved = true;
+    if (drag.moved) {
+      onPanelResize(Math.max(220, Math.min(460, drag.startWidth + delta)));
+    }
+  };
+
+  const endHandleDrag = (event) => {
+    const drag = handleDragRef.current;
+    if (!drag) return;
+    if (drag.moved) suppressHandleToggleRef.current = true;
+    handleDragRef.current = null;
+    setResizingPanel(false);
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const handlePanelToggle = () => {
+    if (suppressHandleToggleRef.current) {
+      suppressHandleToggleRef.current = false;
+      return;
+    }
+    onPanelToggle();
+  };
 
   const availableFrames = useMemo(() => Array.from(new Set([
     ...frameIds.map(normalizeFrameId),
@@ -129,33 +169,37 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
   };
 
   return (
-    <aside className={`nav-panel${panelOpen ? "" : " collapsed"}${blocklyMode ? " blockly-mode" : ""}`} style={{ "--nav-panel-width": `${panelWidth}px` }} aria-label="Visualizer tools">
+    <>
       <div
-        className="panel-edge-handle"
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize navigation panel"
-        onPointerDown={(event) => {
-          if (!panelOpen || event.target.closest("button")) return;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          setResizingPanel(true);
-        }}
-        onPointerMove={(event) => {
-          if (resizingPanel) onPanelResize(Math.max(220, Math.min(460, event.clientX)));
-        }}
-        onPointerUp={() => setResizingPanel(false)}
-        onPointerCancel={() => setResizingPanel(false)}
+        className={`panel-handle-rail${resizingPanel ? " is-resizing" : ""}${isMobileViewport && mobileOpen ? " drawer-open" : ""}`}
       >
-        <span className="panel-resize-grip" aria-hidden="true">⋮</span>
-        <button type="button" aria-label={panelOpen ? "Hide navigation panel" : "Show navigation panel"} onPointerDown={(event) => event.stopPropagation()} onClick={onPanelToggle}>
-          {panelOpen ? "‹" : "›"}
+        <button
+          type="button"
+          className={`panel-edge-handle${handleExpanded ? " is-open" : " is-collapsed"}`}
+          aria-label={handleExpanded ? "Collapse navigation panel" : "Expand navigation panel"}
+          aria-expanded={handleExpanded}
+          aria-controls="funviz-navigation-panel"
+          title={isMobileViewport ? (handleExpanded ? "Close tools" : "Open tools") : `${handleExpanded ? "Collapse" : "Expand"} tools panel`}
+          onPointerDown={startHandleDrag}
+          onPointerMove={moveHandleDrag}
+          onPointerUp={endHandleDrag}
+          onPointerCancel={endHandleDrag}
+          onClick={handlePanelToggle}
+        >
+          <span className="panel-handle-grip" aria-hidden="true"><i /><i /><i /></span>
+          <svg className="panel-handle-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M9.5 3.5 5 8l4.5 4.5" />
+          </svg>
         </button>
       </div>
+      <aside id="funviz-navigation-panel" className={`nav-panel${panelOpen ? "" : " collapsed"}${blocklyMode ? " blockly-mode" : ""}${mobileOpen ? " mobile-drawer-open" : ""}${resizingPanel ? " is-resizing" : ""}`} style={{ "--nav-panel-width": `${panelWidth}px` }} aria-label="Visualizer tools">
+        <div className="nav-panel-scroll">
       {blocklyMode ? (
         <>
           <div className="panel-brand">
-            <img className="brand-mark brand-logo" src={`${process.env.PUBLIC_URL}/logo192.png`} alt="" aria-hidden="true" />
+            <img className="brand-mark brand-logo" src="/logo192.png" alt="" aria-hidden="true" />
             <div><strong>FUNVIZ</strong><span>BLOCKLY PROGRAMMING</span></div>
+            <button className="blockly-nav-close" type="button" aria-label="Exit Blockly Programming" title="Back to tools" onClick={onBlocklyToggle}>←</button>
           </div>
           <div className="blockly-nav-content">
             <div className="section-heading">
@@ -173,18 +217,11 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
           <div className="blockly-nav-editor">
             <RobotBlocksEditor ref={blocklyActionsRef} onRunningChange={onBlocklyRunningChange} sidebarMode />
           </div>
-          <div className="panel-tools">
-            <button className="tool-link programming-link active" type="button" aria-pressed="true" onClick={onBlocklyToggle}>
-              <img className="tool-icon" src={require("../icons/blocky.svg").default} alt="" aria-hidden="true" />
-              <span>Blockly Programming</span>
-              <span className="tool-link-arrow" aria-hidden="true">✓</span>
-            </button>
-          </div>
         </>
       ) : (
       <>
       <div className="panel-brand">
-        <img className="brand-mark brand-logo" src={`${process.env.PUBLIC_URL}/logo192.png`} alt="" aria-hidden="true" />
+        <img className="brand-mark brand-logo" src="/logo192.png" alt="" aria-hidden="true" />
         <div>
           <strong>FUNVIZ</strong>
           <span>ROBOT OPERATIONS</span>
@@ -279,6 +316,7 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
                   <span>{label}<small>{type}</small></span>
                   <select
                     aria-label={`${label} topic`}
+                    title={topicDraft[key] || topics[key] || ""}
                     value={topicDraft[key] || ""}
                     onChange={(event) => setTopicDraft((current) => ({ ...current, [key]: event.target.value }))}
                   >
@@ -303,6 +341,9 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
                       );
                     })()}
                   </select>
+                  {(topicDraft[key] || topics[key] || "").length > 28 && (
+                    <small className="topic-current-value">{topicDraft[key] || topics[key]}</small>
+                  )}
                 </label>
               ))}
             </div>
@@ -318,9 +359,11 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
         <span className="footer-label">COMMAND</span>
         <span>{feedback}</span>
       </div>
-      </>
+        </>
       )}
-    </aside>
+        </div>
+      </aside>
+    </>
   );
 };
 

@@ -21,17 +21,17 @@ const FunVizBlocklyTheme = Blockly.Theme.defineTheme("funviz", {
     control_category: { colour: "#ffab19" },
   },
   componentStyles: {
-    workspaceBackgroundColour: "#f7f8fa",
-    toolboxBackgroundColour: "#ffffff",
-    toolboxForegroundColour: "#303746",
-    flyoutBackgroundColour: "#ffffff",
-    flyoutForegroundColour: "#303746",
+    workspaceBackgroundColour: "#14181d",
+    toolboxBackgroundColour: "#1a1f26",
+    toolboxForegroundColour: "#cbd5e1",
+    flyoutBackgroundColour: "#1a1f26",
+    flyoutForegroundColour: "#cbd5e1",
     flyoutOpacity: 1,
-    scrollbarColour: "#aeb7c4",
-    scrollbarOpacity: 0.55,
-    insertionMarkerColour: "#4c97ff",
-    insertionMarkerOpacity: 0.25,
-    cursorColour: "#4c97ff",
+    scrollbarColour: "#475569",
+    scrollbarOpacity: 0.8,
+    insertionMarkerColour: "#60a5fa",
+    insertionMarkerOpacity: 0.3,
+    cursorColour: "#60a5fa",
   },
 });
 
@@ -146,11 +146,11 @@ const RobotBlocksEditor = forwardRef(({ onRunningChange, sidebarMode = false }, 
   const ros = useContext(RosContext);
   const hostRef = useRef(null);
   const workspaceRef = useRef(null);
+  const outputRef = useRef(null);
   const activeGoalRef = useRef(null);
   const runningRef = useRef(false);
   const waitTimersRef = useRef(new Set());
   const waitResolversRef = useRef(new Map());
-  const [connected, setConnected] = useState(Boolean(ros?.isConnected));
   const [running, setRunning] = useState(false);
   const [savedPoints, setSavedPoints] = useState([]);
   const [logs, setLogs] = useState([]);
@@ -185,13 +185,16 @@ const RobotBlocksEditor = forwardRef(({ onRunningChange, sidebarMode = false }, 
       toolbox: toolboxForPoints(currentPoints),
       renderer: "geras",
       theme: FunVizBlocklyTheme,
+      media: `${process.env.PUBLIC_URL}/blockly-media/`,
       trashcan: true,
       move: { scrollbars: true, drag: true, wheel: true },
       zoom: { controls: true, wheel: true, startScale: 0.9, maxScale: 1.5, minScale: 0.5, scaleSpeed: 1.1 },
-      grid: { spacing: 20, length: 3, colour: "#d9dce2", snap: false },
+      grid: { spacing: 20, length: 3, colour: "#2b3440", snap: false },
       sounds: false,
     });
     workspaceRef.current = workspace;
+    hostRef.current.querySelector(".blocklyZoom")?.parentElement
+      ?.classList.add("funviz-blockly-zoom-controls");
 
     try {
       const savedWorkspace = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
@@ -220,20 +223,9 @@ const RobotBlocksEditor = forwardRef(({ onRunningChange, sidebarMode = false }, 
   }, []);
 
   useEffect(() => {
-    if (!ros) {
-      setConnected(false);
-      return undefined;
-    }
-    const onConnection = () => setConnected(true);
-    const onClose = () => setConnected(false);
-    ros.on("connection", onConnection);
-    ros.on("close", onClose);
-    setConnected(Boolean(ros.isConnected));
-    return () => {
-      ros.off("connection", onConnection);
-      ros.off("close", onClose);
-    };
-  }, [ros]);
+    const output = outputRef.current;
+    if (output) output.scrollTop = output.scrollHeight;
+  }, [logs]);
 
   const runActionGoal = ({ actionName, actionType, args, startedMessage, completedMessage, timeoutMs = 30000 }) => new Promise((resolve, reject) => {
     if (!ros?.isConnected || !ros.socket?.addEventListener) {
@@ -402,20 +394,11 @@ const RobotBlocksEditor = forwardRef(({ onRunningChange, sidebarMode = false }, 
 
   return (
     <section className={`robot-blockly-editor${sidebarMode ? " sidebar-blockly-editor" : ""}`} aria-label="Blockly robot programming">
-      <header className="blockly-editor-toolbar">
-        <div className="blockly-editor-heading">
-          <strong>Blockly Programming</strong>
-          <span><i className={connected ? "connected" : ""} />{connected ? "ROS connected" : "ROS offline"}</span>
-        </div>
-      </header>
-      <div className="blockly-editor-hint">
-        Connect blocks in one stack: <b>Go to point</b> <span>→</span> <b>Wait or Spin</b> <span>→</span> <b>Go to next point</b>
-      </div>
       <div className="blockly-workspace-wrap" ref={hostRef} />
       <footer className="blockly-output" aria-live="polite">
         <strong>OUTPUT</strong>
-        <div className="blockly-output-log">
-          {logs.length ? logs.slice(-4).map((entry, index) => <span key={`${index}-${entry}`}>{entry}</span>) : <span>{savedPoints.length} saved map points · Connect ROS to run navigation and spin. Wait runs locally.</span>}
+        <div className="blockly-output-log" ref={outputRef}>
+          {logs.length ? logs.map((entry, index) => <span key={`${index}-${entry}`}>{entry}</span>) : <span>{savedPoints.length} saved map points · Connect ROS to run navigation and spin. Wait runs locally.</span>}
         </div>
       </footer>
     </section>
