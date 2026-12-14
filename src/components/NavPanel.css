@@ -6,12 +6,36 @@
   flex-direction: column;
   width: var(--nav-panel-width, 266px);
   height: 100%;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: visible;
   padding: 18px 14px 14px;
   border-right: 1px solid #394344;
   background: #151a1b;
   color: #e8eee8;
   transition: width 0.25s ease, transform 0.25s ease;
+}
+
+.nav-panel-scroll {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #475569 transparent;
+}
+
+.nav-panel-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.nav-panel-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.nav-panel-scroll::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 999px;
 }
 
 .nav-panel.collapsed {
@@ -765,28 +789,30 @@
   gap: 9px;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 1px 5px 1px 0;
-  scrollbar-color: #748658 #202728;
+  padding: 8px;
+  border: 1px solid rgba(163, 230, 53, 0.25);
+  border-radius: 10px;
+  box-shadow: inset 0 -12px 14px -10px rgba(0, 0, 0, 0.75);
   scrollbar-width: thin;
+  scrollbar-color: #a3e635 rgba(255, 255, 255, 0.06);
 }
 
 .topic-list::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
 }
 
 .topic-list::-webkit-scrollbar-track {
-  border-radius: 4px;
-  background: #202728;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 999px;
 }
 
 .topic-list::-webkit-scrollbar-thumb {
-  border: 2px solid #202728;
-  border-radius: 4px;
-  background: #748658;
+  background: #a3e635;
+  border-radius: 999px;
 }
 
 .topic-list::-webkit-scrollbar-thumb:hover {
-  background: #a4bd67;
+  background: #bef264;
 }
 
 .topic-editor-heading {
@@ -1018,7 +1044,7 @@
     height: 100dvh;
     max-height: none;
     overflow-x: hidden;
-    overflow-y: hidden;
+    overflow-y: visible;
     padding: calc(16px + env(safe-area-inset-top, 0px)) 12px calc(16px + env(safe-area-inset-bottom, 0px));
     border-right: 1px solid #394344;
     border-bottom: 0;
@@ -1031,6 +1057,10 @@
   .nav-panel.mobile-drawer-open,
   .nav-panel.mobile-drawer-open.collapsed {
     transform: translateX(0);
+  }
+
+  .nav-panel-scroll {
+    padding-bottom: 24px;
   }
 
   .panel-handle-rail {
@@ -1070,5 +1100,18 @@
     height: 100vh;
     height: 100dvh;
     max-height: none;
+  }
+}
+
+/* Short landscape / compact height screens — ensure scrollable content */
+@media (max-height: 550px) {
+  .nav-panel,
+  .nav-panel.collapsed {
+    overflow-x: hidden;
+    overflow-y: visible;
+  }
+
+  .nav-panel-scroll {
+    padding-bottom: 24px;
   }
 }

@@ -359,10 +359,10 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
         <span className="footer-label">COMMAND</span>
         <span>{feedback}</span>
       </div>
-        </div>
         </>
       )}
-    </aside>
+        </div>
+      </aside>
     </>
   );
 };
