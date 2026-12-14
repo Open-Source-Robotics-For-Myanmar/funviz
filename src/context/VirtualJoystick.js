@@ -83,6 +83,8 @@ const VirtualJoystick = ({ ros, velocityTopic = "/cmd_vel" }) => {
         right: "40px",
         width: "100px",
         height: "100px",
+        touchAction: "none",
+        userSelect: "none",
       }}
     ></div>
   );

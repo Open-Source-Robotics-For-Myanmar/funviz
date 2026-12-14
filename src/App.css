@@ -723,7 +723,7 @@
     top: 62px;
   }
 
-  .logo-3d-overlay { bottom: 18px; left: 12px; width: 76px; height: 76px; }
+  .logo-3d-overlay { bottom: 78px; left: 14px; width: 64px; height: 64px; min-width: 64px; min-height: 64px; }
 }
 
 /* ==========================================================================
@@ -768,33 +768,11 @@
     background: rgba(21, 26, 27, 0.98);
   }
 
-  .mobile-menu-button {
-    display: grid;
-    flex: 0 0 44px;
-    width: 44px;
-    height: 44px;
-    place-items: center;
-    padding: 0;
-    border: 1px solid #394344;
-    border-radius: 12px;
-    background: #202728;
-    color: #e8eee8;
-    cursor: pointer;
-    font: inherit;
-    font-size: 20px;
-    line-height: 1;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .mobile-menu-button:active {
-    background: #2b3424;
-    color: #d7f39a;
-  }
-
   .mobile-appbar-title {
     flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
+    padding-left: 16px;
     color: #e8eee8;
     font-size: 16px;
     font-weight: 600;
@@ -870,6 +848,7 @@
   .map-tool-row {
     display: contents;
   }
+
 
   .header-title,
   .header-context {
@@ -1026,7 +1005,27 @@
   }
 
   .logo-3d-overlay {
-    display: none;
+    position: absolute;
+    z-index: 35;
+    bottom: 78px;
+    left: 14px;
+    width: 64px;
+    height: 64px;
+    min-width: 64px;
+    min-height: 64px;
+    overflow: hidden;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 2px 6px rgb(0 0 0 / 35%));
+  }
+
+  .logo-3d-overlay canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
 
   /* ---------- Slide-over drawer look lives in NavPanel.css ---------- */
@@ -1044,13 +1043,55 @@
 
   /* ---------- Joystick above the bottom bar ---------- */
   .virtual-joystick {
-    position: fixed !important;
+    position: absolute !important;
     right: 16px !important;
-    bottom: 90px !important;
+    bottom: 78px !important;
     z-index: 35 !important;
-    width: 110px !important;
-    height: 110px !important;
+    width: 105px !important;
+    height: 105px !important;
+    min-width: 105px !important;
+    min-height: 105px !important;
     touch-action: none;
+    user-select: none;
+  }
+}
+
+@media (orientation: portrait) {
+  .logo-3d-overlay {
+    position: absolute;
+    z-index: 35;
+    bottom: 78px;
+    left: 14px;
+    width: 64px;
+    height: 64px;
+    min-width: 64px;
+    min-height: 64px;
+    overflow: hidden;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 2px 6px rgb(0 0 0 / 35%));
+  }
+
+  .logo-3d-overlay canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .virtual-joystick {
+    position: absolute !important;
+    right: 16px !important;
+    bottom: 78px !important;
+    z-index: 35 !important;
+    width: 105px !important;
+    height: 105px !important;
+    min-width: 105px !important;
+    min-height: 105px !important;
+    touch-action: none;
+    user-select: none;
   }
 }
 
@@ -1106,10 +1147,6 @@
   .map-tool-row .virtual-wall-menu-toggle {
     height: 36px;
     border-radius: 8px;
-  }
-
-  .virtual-wall-tool-group {
-    order: 1;
   }
 
   .virtual-wall-popover,

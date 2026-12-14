@@ -193,6 +193,7 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
         </button>
       </div>
       <aside id="funviz-navigation-panel" className={`nav-panel${panelOpen ? "" : " collapsed"}${blocklyMode ? " blockly-mode" : ""}${mobileOpen ? " mobile-drawer-open" : ""}${resizingPanel ? " is-resizing" : ""}`} style={{ "--nav-panel-width": `${panelWidth}px` }} aria-label="Visualizer tools">
+        <div className="nav-panel-scroll">
       {blocklyMode ? (
         <>
           <div className="panel-brand">
@@ -358,7 +359,8 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
         <span className="footer-label">COMMAND</span>
         <span>{feedback}</span>
       </div>
-      </>
+        </div>
+        </>
       )}
     </aside>
     </>

@@ -1520,18 +1520,6 @@ function Visualizer() {
         }}
       >
         <header className="mobile-appbar">
-          <button
-            type="button"
-            className="mobile-menu-button"
-            aria-label={mobileDrawerOpen ? "Close navigation drawer" : "Open navigation drawer"}
-            aria-expanded={mobileDrawerOpen}
-            onClick={() => {
-              setNavPanelOpen(true);
-              setMobileDrawerOpen((open) => !open);
-            }}
-          >
-            ☰
-          </button>
           <div className="mobile-appbar-title">FunViz</div>
           <span className={`mobile-status-pill ${rosConnected ? "connected" : "disconnected"}`}>
             <i aria-hidden="true" />
@@ -1540,42 +1528,6 @@ function Visualizer() {
         </header>
         <header className="visualizer-header">
           <div className="map-tool-row">
-              <div className="virtual-wall-tool-group">
-                <button type="button" className={`go-pose-button virtual-wall-button${virtualWallMode ? " active" : ""}`} aria-pressed={virtualWallMode} onClick={startVirtualWallDrawing}>
-                  <img className="pose-tool-icon" src={wallIconUrl} alt="" aria-hidden="true" />
-                  <span className="virtual-wall-button-label">{virtualWallMode ? "Finish Wall" : "Virtual Wall"}</span>
-                </button>
-                <button type="button" className="virtual-wall-menu-toggle" aria-label="Manage virtual walls" aria-expanded={virtualWallMenuOpen} onClick={() => {
-                  const open = !virtualWallMenuOpen;
-                  setVirtualWallMenuOpen(open);
-                  if (open) closeToolPanels("walls");
-                }}>▾</button>
-                {virtualWallMenuOpen && (
-                  <div className="virtual-wall-popover">
-                    <div className="position-menu-heading">
-                      <strong>Virtual walls ({virtualWalls.length})</strong>
-                      <button type="button" aria-label="Close virtual wall menu" onClick={() => setVirtualWallMenuOpen(false)}>×</button>
-                    </div>
-                    <small>Drag on the map to add a hard Nav2 keepout zone.</small>
-                    {virtualWalls.length > 0 ? (
-                      <div className="virtual-wall-list">
-                        {virtualWalls.map((wall, index) => (
-                          <div className="virtual-wall-row" key={wall.id}>
-                            <span><i aria-hidden="true" />Wall {index + 1}</span>
-                            <button type="button" className="delete-position-button" aria-label={`Delete wall ${index + 1}`} title={`Delete wall ${index + 1}`} onClick={() => deleteVirtualWall(wall.id)}>
-                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 3v7m6-7v7" /></svg>
-                            </button>
-                          </div>
-                        ))}
-                        <button type="button" className="clear-positions-button" onClick={clearVirtualWalls}>Clear all virtual walls</button>
-                      </div>
-                    ) : <small>No virtual walls yet.</small>}
-                    <small className="virtual-wall-storage-note">Saved in <code>src/data/virtual_walls.json</code>.</small>
-                    <small className="virtual-wall-nav2-note">The current Nav2 launch must load KeepoutFilter. Stop it, then restart with:</small>
-                    <code className="virtual-wall-launch-command">TURTLEBOT3_MODEL=waffle ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=true params_file:=/home/zyme/ros_ws/funviz/src/funviz/nav2_virtual_walls.yaml</code>
-                  </div>
-                )}
-              </div>
             <button type="button" className={`go-pose-button${initialPoseMode ? " active" : ""}`} aria-pressed={initialPoseMode} onClick={() => {
               closeToolPanels();
               setCreateWaypointMode(false);
@@ -1722,6 +1674,42 @@ function Visualizer() {
               <span className="go-pose-icon" aria-hidden="true">&#10148;</span>
               {goPoseMode ? "Cancel pose" : "Go Pose"}
             </button>
+              <div className="virtual-wall-tool-group">
+                <button type="button" className={`go-pose-button virtual-wall-button${virtualWallMode ? " active" : ""}`} aria-pressed={virtualWallMode} onClick={startVirtualWallDrawing}>
+                  <img className="pose-tool-icon" src={wallIconUrl} alt="" aria-hidden="true" />
+                  <span className="virtual-wall-button-label">{virtualWallMode ? "Finish Wall" : "Virtual Wall"}</span>
+                </button>
+                <button type="button" className="virtual-wall-menu-toggle" aria-label="Manage virtual walls" aria-expanded={virtualWallMenuOpen} onClick={() => {
+                  const open = !virtualWallMenuOpen;
+                  setVirtualWallMenuOpen(open);
+                  if (open) closeToolPanels("walls");
+                }}>▾</button>
+                {virtualWallMenuOpen && (
+                  <div className="virtual-wall-popover">
+                    <div className="position-menu-heading">
+                      <strong>Virtual walls ({virtualWalls.length})</strong>
+                      <button type="button" aria-label="Close virtual wall menu" onClick={() => setVirtualWallMenuOpen(false)}>×</button>
+                    </div>
+                    <small>Drag on the map to add a hard Nav2 keepout zone.</small>
+                    {virtualWalls.length > 0 ? (
+                      <div className="virtual-wall-list">
+                        {virtualWalls.map((wall, index) => (
+                          <div className="virtual-wall-row" key={wall.id}>
+                            <span><i aria-hidden="true" />Wall {index + 1}</span>
+                            <button type="button" className="delete-position-button" aria-label={`Delete wall ${index + 1}`} title={`Delete wall ${index + 1}`} onClick={() => deleteVirtualWall(wall.id)}>
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 3v7m6-7v7" /></svg>
+                            </button>
+                          </div>
+                        ))}
+                        <button type="button" className="clear-positions-button" onClick={clearVirtualWalls}>Clear all virtual walls</button>
+                      </div>
+                    ) : <small>No virtual walls yet.</small>}
+                    <small className="virtual-wall-storage-note">Saved in <code>src/data/virtual_walls.json</code>.</small>
+                    <small className="virtual-wall-nav2-note">The current Nav2 launch must load KeepoutFilter. Stop it, then restart with:</small>
+                    <code className="virtual-wall-launch-command">TURTLEBOT3_MODEL=waffle ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=true params_file:=/home/zyme/ros_ws/funviz/src/funviz/nav2_virtual_walls.yaml</code>
+                  </div>
+                )}
+              </div>
             </div>
             <div className={`header-context ${rosConnected ? "connected" : "disconnected"}`}>
               <span className="header-badge">
