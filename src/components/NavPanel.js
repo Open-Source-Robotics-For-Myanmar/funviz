@@ -1,5 +1,5 @@
 // src/components/NavPanel.js
-import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ROSLIB from "roslib";
 import { TopicsContext } from "../context/TopicsContext";
@@ -30,7 +30,7 @@ const normalizeMessageType = (type) => {
   return parts.length === 2 ? `${parts[0]}/msg/${parts[1]}` : parts.join("/");
 };
 
-const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFrames, setShowTfFrames, panelWidth, panelOpen, onPanelToggle, onPanelResize, blocklyMode, onBlocklyToggle, blocklyActionsRef, blocklyRunning, onBlocklyRunningChange, mobileOpen }) => {
+const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFrames, setShowTfFrames, panelWidth, panelOpen, onPanelToggle, onPanelResize, blocklyMode, onBlocklyToggle, blocklyActionsRef, blocklyRunning, onBlocklyRunningChange, mobileOpen, isMobileViewport = false }) => {
   const { topics, setTopics, setAvailableFrames } = useContext(TopicsContext);
   const { frameIds = [] } = useContext(TFContext);
   const [connectionState, setConnectionState] = useState("connecting");
@@ -41,6 +41,46 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
   const [availableTopics, setAvailableTopics] = useState([]);
   const [topicDiscoveryState, setTopicDiscoveryState] = useState("idle");
   const [resizingPanel, setResizingPanel] = useState(false);
+  const handleDragRef = useRef(null);
+  const suppressHandleToggleRef = useRef(false);
+  const handleExpanded = isMobileViewport ? mobileOpen : panelOpen;
+
+  const startHandleDrag = (event) => {
+    suppressHandleToggleRef.current = false;
+    if (isMobileViewport || !panelOpen || event.button > 0) return;
+    handleDragRef.current = { startX: event.clientX, startWidth: panelWidth, moved: false };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    setResizingPanel(true);
+  };
+
+  const moveHandleDrag = (event) => {
+    const drag = handleDragRef.current;
+    if (!drag) return;
+    const delta = event.clientX - drag.startX;
+    if (Math.abs(delta) > 3) drag.moved = true;
+    if (drag.moved) {
+      onPanelResize(Math.max(220, Math.min(460, drag.startWidth + delta)));
+    }
+  };
+
+  const endHandleDrag = (event) => {
+    const drag = handleDragRef.current;
+    if (!drag) return;
+    if (drag.moved) suppressHandleToggleRef.current = true;
+    handleDragRef.current = null;
+    setResizingPanel(false);
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const handlePanelToggle = () => {
+    if (suppressHandleToggleRef.current) {
+      suppressHandleToggleRef.current = false;
+      return;
+    }
+    onPanelToggle();
+  };
 
   const availableFrames = useMemo(() => Array.from(new Set([
     ...frameIds.map(normalizeFrameId),
@@ -129,28 +169,30 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
   };
 
   return (
-    <aside className={`nav-panel${panelOpen ? "" : " collapsed"}${blocklyMode ? " blockly-mode" : ""}${mobileOpen ? " mobile-drawer-open" : ""}`} style={{ "--nav-panel-width": `${panelWidth}px` }} aria-label="Visualizer tools">
+    <>
       <div
-        className="panel-edge-handle"
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize navigation panel"
-        onPointerDown={(event) => {
-          if (!panelOpen || event.target.closest("button")) return;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          setResizingPanel(true);
-        }}
-        onPointerMove={(event) => {
-          if (resizingPanel) onPanelResize(Math.max(220, Math.min(460, event.clientX)));
-        }}
-        onPointerUp={() => setResizingPanel(false)}
-        onPointerCancel={() => setResizingPanel(false)}
+        className={`panel-handle-rail${resizingPanel ? " is-resizing" : ""}${isMobileViewport && mobileOpen ? " drawer-open" : ""}`}
       >
-        <span className="panel-resize-grip" aria-hidden="true">⋮</span>
-        <button type="button" aria-label={panelOpen ? "Hide navigation panel" : "Show navigation panel"} onPointerDown={(event) => event.stopPropagation()} onClick={onPanelToggle}>
-          {panelOpen ? "‹" : "›"}
+        <button
+          type="button"
+          className={`panel-edge-handle${handleExpanded ? " is-open" : " is-collapsed"}`}
+          aria-label={handleExpanded ? "Collapse navigation panel" : "Expand navigation panel"}
+          aria-expanded={handleExpanded}
+          aria-controls="funviz-navigation-panel"
+          title={isMobileViewport ? (handleExpanded ? "Close tools" : "Open tools") : `${handleExpanded ? "Collapse" : "Expand"} tools panel`}
+          onPointerDown={startHandleDrag}
+          onPointerMove={moveHandleDrag}
+          onPointerUp={endHandleDrag}
+          onPointerCancel={endHandleDrag}
+          onClick={handlePanelToggle}
+        >
+          <span className="panel-handle-grip" aria-hidden="true"><i /><i /><i /></span>
+          <svg className="panel-handle-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M9.5 3.5 5 8l4.5 4.5" />
+          </svg>
         </button>
       </div>
+      <aside id="funviz-navigation-panel" className={`nav-panel${panelOpen ? "" : " collapsed"}${blocklyMode ? " blockly-mode" : ""}${mobileOpen ? " mobile-drawer-open" : ""}${resizingPanel ? " is-resizing" : ""}`} style={{ "--nav-panel-width": `${panelWidth}px` }} aria-label="Visualizer tools">
       {blocklyMode ? (
         <>
           <div className="panel-brand">
@@ -319,6 +361,7 @@ const NavPanel = ({ ros, fixedFrame, setFixedFrame, mapData, odomData, showTfFra
       </>
       )}
     </aside>
+    </>
   );
 };
 

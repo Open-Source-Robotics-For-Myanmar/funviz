@@ -148,6 +148,18 @@ const buildKeepoutMask = (mapData, walls) => {
   });
 };
 
+const useMediaQuery = (query) => {
+  const [matches, setMatches] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const onChange = () => setMatches(media.matches);
+    onChange();
+    media.addEventListener?.("change", onChange);
+    return () => media.removeEventListener?.("change", onChange);
+  }, [query]);
+  return matches;
+};
+
 function Visualizer() {
   const ros = useContext(RosContext);
   const { topics, fixedFrame, setFixedFrame, availableFrames } = useContext(TopicsContext);
@@ -186,6 +198,16 @@ function Visualizer() {
   const [blocklyRunning, setBlocklyRunning] = useState(false);
   const blocklyActionsRef = useRef(null);
   const panelWidthBeforeBlocklyRef = useRef(266);
+  const isMobileViewport = useMediaQuery("(max-width: 768px)");
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+    const timer = window.setTimeout(() => window.dispatchEvent(new Event("resize")), 280);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [navPanelOpen, mobileDrawerOpen, isMobileViewport]);
 
   const { mapData } = useContext(MapContext);
   const mapMeshRef = useRef(null);
@@ -1459,6 +1481,15 @@ function Visualizer() {
     console.log("Joystick released");
   };
 
+  const toggleNavigationPanel = () => {
+    if (isMobileViewport) {
+      setNavPanelOpen(true);
+      setMobileDrawerOpen((open) => !open);
+      return;
+    }
+    setNavPanelOpen((open) => !open);
+  };
+
   const toggleBlocklyMode = () => {
     if (blocklyMode) {
       if (blocklyRunning) blocklyActionsRef.current?.stopProgram();
@@ -1787,7 +1818,7 @@ function Visualizer() {
           setShowTfFrames={setShowTfFrames}
           panelWidth={navPanelWidth}
           panelOpen={navPanelOpen}
-          onPanelToggle={() => setNavPanelOpen((open) => !open)}
+          onPanelToggle={toggleNavigationPanel}
           onPanelResize={setNavPanelWidth}
           blocklyMode={blocklyMode}
           onBlocklyToggle={toggleBlocklyMode}
@@ -1795,6 +1826,7 @@ function Visualizer() {
           blocklyRunning={blocklyRunning}
           onBlocklyRunningChange={setBlocklyRunning}
           mobileOpen={mobileDrawerOpen}
+          isMobileViewport={isMobileViewport}
         />
         <VirtualJoystick
           ros={ros}
